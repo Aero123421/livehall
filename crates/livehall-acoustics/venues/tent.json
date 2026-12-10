@@ -1,0 +1,186 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "tent",
+  "title": "Festival tent, ~8,000 standing (50 x 80 m, 14 m at the ridge)",
+  "description": "A big top on a festival field: fabric walls and a fabric roof that rises to a ridge, grass underfoot. The fabric lets most of the bass out and sends part of the mids and highs back, so the low end is as dry as in the open air while the rest has a hall around it. Material values are table values, not measurements of a room.",
+  "venue": {
+    "name": "Festival tent",
+    "width": 50.0,
+    "depth": 80.0,
+    "height": 14.0,
+    "stage_depth": 12.0,
+    "audience": {
+      "y": [
+        15.0,
+        72.0
+      ],
+      "half_width": 21.0,
+      "ear_height": 1.6
+    },
+    "foh": [
+      0.0,
+      45.0,
+      1.6
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "grass",
+        "regions": [
+          {
+            "u": [
+              -14.0,
+              14.0
+            ],
+            "v": [
+              0.0,
+              12.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -22.0,
+              22.0
+            ],
+            "v": [
+              14.0,
+              74.0
+            ],
+            "material": "crowd_standing"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "membrane_roof"
+      },
+      "stage_wall": {
+        "material": "membrane_roof",
+        "regions": [
+          {
+            "u": [
+              -14.0,
+              14.0
+            ],
+            "v": [
+              0.0,
+              9.0
+            ],
+            "material": "plywood"
+          }
+        ]
+      },
+      "rear_wall": {
+        "material": "membrane_roof"
+      },
+      "house_left": {
+        "material": "membrane_roof"
+      },
+      "house_right": {
+        "material": "membrane_roof"
+      }
+    },
+    "cuts": [
+      {
+        "name": "roof, house left",
+        "point": [
+          -25.0,
+          0.0,
+          7.0
+        ],
+        "normal": [
+          7.0,
+          0.0,
+          -25.0
+        ],
+        "material": "membrane_roof"
+      },
+      {
+        "name": "roof, house right",
+        "point": [
+          25.0,
+          0.0,
+          7.0
+        ],
+        "normal": [
+          -7.0,
+          0.0,
+          -25.0
+        ],
+        "material": "membrane_roof"
+      }
+    ],
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "cabinets": 13,
+      "cabinet": {
+        "name": "medium-line",
+        "kind": "line",
+        "height": 0.34,
+        "fill": 0.88,
+        "coverage_deg": 110.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 700.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 55.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 10.0
+      },
+      "x": 11.645,
+      "y": 11.04,
+      "trim_height": 9.9,
+      "toe_in_deg": 5.5,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "front_fills": {
+      "count": 6,
+      "cabinet": {
+        "name": "fill-8",
+        "kind": "point",
+        "height": 0.28,
+        "fill": 1.0,
+        "coverage_deg": 100.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 100.0,
+        "cd_freq": 1500.0,
+        "lf_cardioid": 0.1,
+        "lf_corner_hz": 80.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 20.0
+      },
+      "y": 12.2,
+      "span": 17.5,
+      "height": 1.3,
+      "tilt_deg": 0.0,
+      "gain_db": 0.0
+    },
+    "subs": {
+      "layout": "cardioid_broadside",
+      "y": 12.6,
+      "count": 10,
+      "span": 17.0,
+      "depth": 0.7
+    },
+    "tuning": {
+      "crossover_hz": 90.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0
+    }
+  },
+  "atmosphere": {
+    "temperature_c": 24.0,
+    "humidity_pct": 60.0,
+    "pressure_kpa": 101.325
+  }
+}

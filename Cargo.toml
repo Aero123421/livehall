@@ -1,0 +1,41 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/livehall-acoustics",
+    "crates/livehall-render",
+    "crates/livehall",
+    "crates/livehall-ffi",
+    "crates/livehall-cli",
+]
+
+[workspace.package]
+version = "0.5.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.77"
+repository = "https://github.com/Aero123421/livehall"
+
+[workspace.dependencies]
+realfft = "3.5"
+rustfft = "6.4"
+hound = "3.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+livehall-acoustics = { path = "crates/livehall-acoustics" }
+livehall-render = { path = "crates/livehall-render" }
+livehall = { path = "crates/livehall" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# The physics tests run real simulations; keep them reasonably fast.
+[profile.dev]
+opt-level = 2
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.bench]
+opt-level = 3

@@ -1,0 +1,233 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "concert-hall",
+  "title": "Shoebox concert hall, ~1,700 seats (22 x 46 x 18 m)",
+  "description": "A classical concert hall of the shoebox kind, built for an orchestra without loudspeakers: about two seconds of reverberation with the audience in, wood and plaster, upholstered seats, galleries along the sides and at the rear (here as bands of audience on the walls). What a PA does in a room that was made to carry sound by itself. Material values are table values, not measurements of a room.",
+  "venue": {
+    "name": "Concert hall",
+    "width": 22.0,
+    "depth": 46.0,
+    "height": 18.0,
+    "stage_depth": 12.0,
+    "audience": {
+      "y": [
+        14.0,
+        40.0
+      ],
+      "half_width": 9.5,
+      "ear_height": 1.2
+    },
+    "foh": [
+      0.0,
+      32.0,
+      1.2
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "wood_floor",
+        "regions": [
+          {
+            "u": [
+              -11.0,
+              11.0
+            ],
+            "v": [
+              0.0,
+              12.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -10.5,
+              10.5
+            ],
+            "v": [
+              14.0,
+              42.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "plasterboard_double"
+      },
+      "stage_wall": {
+        "material": "wood_lining"
+      },
+      "rear_wall": {
+        "material": "plasterboard_double",
+        "regions": [
+          {
+            "u": [
+              -11.0,
+              11.0
+            ],
+            "v": [
+              0.0,
+              4.0
+            ],
+            "material": "wood_lining"
+          },
+          {
+            "u": [
+              -11.0,
+              11.0
+            ],
+            "v": [
+              5.0,
+              10.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      },
+      "house_left": {
+        "material": "plasterboard_double",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              46.0
+            ],
+            "v": [
+              0.0,
+              4.0
+            ],
+            "material": "wood_lining"
+          },
+          {
+            "u": [
+              14.0,
+              42.0
+            ],
+            "v": [
+              5.0,
+              8.5
+            ],
+            "material": "audience_upholstered"
+          },
+          {
+            "u": [
+              14.0,
+              42.0
+            ],
+            "v": [
+              10.0,
+              13.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "plasterboard_double",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              46.0
+            ],
+            "v": [
+              0.0,
+              4.0
+            ],
+            "material": "wood_lining"
+          },
+          {
+            "u": [
+              14.0,
+              42.0
+            ],
+            "v": [
+              5.0,
+              8.5
+            ],
+            "material": "audience_upholstered"
+          },
+          {
+            "u": [
+              14.0,
+              42.0
+            ],
+            "v": [
+              10.0,
+              13.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      }
+    },
+    "diffusion": 0.6
+  },
+  "rig": {
+    "main": {
+      "cabinets": 13,
+      "cabinet": {
+        "name": "compact-line",
+        "kind": "line",
+        "height": 0.24,
+        "fill": 0.85,
+        "coverage_deg": 110.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 900.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 70.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 12.0
+      },
+      "x": 8.075,
+      "y": 11.04,
+      "trim_height": 8.3,
+      "toe_in_deg": 7.0,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "front_fills": {
+      "count": 4,
+      "cabinet": {
+        "name": "fill-8",
+        "kind": "point",
+        "height": 0.28,
+        "fill": 1.0,
+        "coverage_deg": 100.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 100.0,
+        "cd_freq": 1500.0,
+        "lf_cardioid": 0.1,
+        "lf_corner_hz": 80.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 20.0
+      },
+      "y": 12.2,
+      "span": 12.1,
+      "height": 1.3,
+      "tilt_deg": 0.0,
+      "gain_db": 0.0
+    },
+    "subs": {
+      "layout": "cardioid_stacks",
+      "x": 6.9,
+      "y": 12.6,
+      "per_side": 3,
+      "spacing": 0.75,
+      "depth": 0.7
+    },
+    "tuning": {
+      "crossover_hz": 90.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0
+    }
+  }
+}

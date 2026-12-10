@@ -1,0 +1,17 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "touring-arc",
+  "title": "Touring system with a wide sub arc",
+  "description": "Medium-format line arrays, front fills, and a line of single subwoofers across the stage front, delayed as if it were bent into an arc of 120 degrees: bass that is even from side to side of a wide audience, with nothing done about the level on stage (no cardioid pairs).",
+  "rig": {
+    "mains": {
+      "cabinet": "medium-line"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "arc_deg": 120
+    }
+  }
+}

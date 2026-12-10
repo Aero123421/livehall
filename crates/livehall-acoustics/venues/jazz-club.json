@@ -1,0 +1,194 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "jazz-club",
+  "title": "Jazz club, ~80 at tables (9 x 15 x 3.2 m)",
+  "description": "A small club where people sit at tables: carpet, wood-lined walls with curtains, a low metal panel ceiling with a cavity above it. Short reverberation and an audience that sits a few metres from the loudspeakers and hears much of the band directly. Material values are table values, not measurements of a room.",
+  "materials": {
+    "audience_at_tables": {
+      "absorption": [
+        0.08,
+        0.16,
+        0.29,
+        0.55,
+        0.8,
+        0.92,
+        0.9,
+        0.9
+      ],
+      "scattering": [
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "description": "Table: audience area, 1 person per m2 (people at tables); 63 Hz: half the 125 Hz value",
+      "empty": "bare"
+    }
+  },
+  "venue": {
+    "name": "Jazz club",
+    "width": 9.0,
+    "depth": 15.0,
+    "height": 3.2,
+    "stage_depth": 3.0,
+    "audience": {
+      "y": [
+        4.0,
+        13.5
+      ],
+      "half_width": 3.8,
+      "ear_height": 1.2
+    },
+    "foh": [
+      0.0,
+      11.5,
+      1.2
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "carpet",
+        "regions": [
+          {
+            "u": [
+              -4.5,
+              4.5
+            ],
+            "v": [
+              0.0,
+              3.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -4.2,
+              4.2
+            ],
+            "v": [
+              3.6,
+              14.0
+            ],
+            "material": "audience_at_tables"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "plasterboard_ceiling",
+        "regions": [
+          {
+            "u": [
+              -4.5,
+              4.5
+            ],
+            "v": [
+              3.0,
+              12.0
+            ],
+            "material": "metal_panel_ceiling"
+          }
+        ]
+      },
+      "stage_wall": {
+        "material": "wood_lining",
+        "regions": [
+          {
+            "u": [
+              -3.5,
+              3.5
+            ],
+            "v": [
+              0.0,
+              3.2
+            ],
+            "material": "drape_velour"
+          }
+        ]
+      },
+      "rear_wall": {
+        "material": "wood_lining"
+      },
+      "house_left": {
+        "material": "wood_lining",
+        "regions": [
+          {
+            "u": [
+              4.0,
+              15.0
+            ],
+            "v": [
+              1.0,
+              2.6
+            ],
+            "material": "curtain_folded"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "wood_lining",
+        "regions": [
+          {
+            "u": [
+              4.0,
+              15.0
+            ],
+            "v": [
+              1.0,
+              2.6
+            ],
+            "material": "curtain_folded"
+          }
+        ]
+      }
+    },
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "cabinets": 1,
+      "cabinet": {
+        "name": "point-12",
+        "kind": "point",
+        "height": 0.58,
+        "fill": 1.0,
+        "coverage_deg": 90.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 50.0,
+        "cd_freq": 1100.0,
+        "lf_cardioid": 0.15,
+        "lf_corner_hz": 60.0,
+        "hf_corner_hz": 18000.0,
+        "max_splay_deg": 20.0
+      },
+      "x": 3.23,
+      "y": 2.6,
+      "trim_height": 2.8,
+      "toe_in_deg": 9.5,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "subs": {
+      "layout": "stacks",
+      "x": 2.7,
+      "y": 3.5,
+      "per_side": 1,
+      "spacing": 0.75
+    },
+    "tuning": {
+      "crossover_hz": 100.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0
+    }
+  }
+}

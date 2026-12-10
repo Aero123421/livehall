@@ -1,0 +1,32 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "festival",
+  "title": "Festival system with delay towers",
+  "description": "Large-format elements with cardioid low-frequency radiation, out-fills, a long cardioid sub line with a 90° arc delay, front fills, and rings of delay towers for every further 50 m of audience. Array processing makes up for the air absorption of the long throws.",
+  "rig": {
+    "mains": {
+      "cabinet": "large-line-cardioid",
+      "downfill": {
+        "cabinet": "large-line-wide"
+      },
+      "size": 1.1
+    },
+    "side": {
+      "cabinet": "medium-line",
+      "outward_deg": 40
+    },
+    "front_fills": {},
+    "delays": {
+      "cabinet": "medium-line"
+    },
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true,
+      "arc_deg": 90
+    },
+    "tuning": {
+      "processing": {}
+    }
+  }
+}

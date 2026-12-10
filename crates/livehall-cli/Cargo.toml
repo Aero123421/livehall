@@ -1,0 +1,21 @@
+[package]
+name = "livehall-cli"
+description = "Command-line tool: render audio through a simulated live venue, export impulse responses, analyse and validate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+doc = false
+name = "livehall"
+path = "src/main.rs"
+
+[dependencies]
+livehall.workspace = true
+hound.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+hound.workspace = true
+serde_json.workspace = true

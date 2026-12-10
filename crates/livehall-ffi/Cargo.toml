@@ -1,0 +1,16 @@
+[package]
+name = "livehall-ffi"
+description = "C ABI for the livehall engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "livehall_c"
+crate-type = ["cdylib", "staticlib", "rlib"]
+doctest = false
+
+[dependencies]
+livehall.workspace = true
+serde_json.workspace = true

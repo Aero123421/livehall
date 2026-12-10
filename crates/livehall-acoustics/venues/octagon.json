@@ -1,0 +1,398 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "octagon",
+  "title": "Octagonal arena with stands on three sides, ~12,000 (80 m across)",
+  "description": "An eight-sided hall under a pyramid roof, the stage at one of the flat sides, stands along both sides and at the rear and seats in the rear corners. Wider than it is deep for the people on the floor, with a roof that focuses more than a flat one. Material values are table values, not measurements of a room.",
+  "venue": {
+    "name": "Octagonal arena",
+    "width": 80.0,
+    "depth": 80.0,
+    "height": 32.0,
+    "stage_depth": 14.0,
+    "audience": {
+      "y": [
+        17.0,
+        54.0
+      ],
+      "half_width": 18.0,
+      "ear_height": 1.6
+    },
+    "foh": [
+      0.0,
+      42.0,
+      1.6
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "asphalt",
+        "regions": [
+          {
+            "u": [
+              -16.0,
+              16.0
+            ],
+            "v": [
+              0.0,
+              14.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -18.0,
+              18.0
+            ],
+            "v": [
+              16.0,
+              55.0
+            ],
+            "material": "crowd_standing"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "metal_panel"
+      },
+      "stage_wall": {
+        "material": "concrete_painted",
+        "regions": [
+          {
+            "u": [
+              -16.0,
+              16.0
+            ],
+            "v": [
+              0.0,
+              18.0
+            ],
+            "material": "drape_velour"
+          }
+        ]
+      },
+      "rear_wall": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              -40.0,
+              40.0
+            ],
+            "v": [
+              13.0,
+              20.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      },
+      "house_left": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              80.0
+            ],
+            "v": [
+              13.0,
+              20.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              80.0
+            ],
+            "v": [
+              13.0,
+              20.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      }
+    },
+    "cuts": [
+      {
+        "name": "corner, stage left",
+        "point": [
+          -16.5685424949238,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "material": "metal_panel"
+      },
+      {
+        "name": "corner, stage right",
+        "point": [
+          16.5685424949238,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          -1.0,
+          1.0,
+          0.0
+        ],
+        "material": "metal_panel"
+      },
+      {
+        "name": "corner, rear left",
+        "point": [
+          -16.5685424949238,
+          80.0,
+          0.0
+        ],
+        "normal": [
+          1.0,
+          -1.0,
+          0.0
+        ],
+        "material": "audience_upholstered"
+      },
+      {
+        "name": "corner, rear right",
+        "point": [
+          16.5685424949238,
+          80.0,
+          0.0
+        ],
+        "normal": [
+          -1.0,
+          -1.0,
+          0.0
+        ],
+        "material": "audience_upholstered"
+      },
+      {
+        "name": "house left stand",
+        "point": [
+          -18.0,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          13.0,
+          0.0,
+          22.0
+        ],
+        "material": "audience_upholstered"
+      },
+      {
+        "name": "house right stand",
+        "point": [
+          18.0,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          -13.0,
+          0.0,
+          22.0
+        ],
+        "material": "audience_upholstered"
+      },
+      {
+        "name": "rear stand",
+        "point": [
+          0.0,
+          56.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          -13.0,
+          24.0
+        ],
+        "material": "audience_upholstered"
+      },
+      {
+        "name": "roof, house left",
+        "point": [
+          -40.0,
+          0.0,
+          20.0
+        ],
+        "normal": [
+          12.0,
+          0.0,
+          -40.0
+        ],
+        "material": "metal_panel_ceiling"
+      },
+      {
+        "name": "roof, house right",
+        "point": [
+          40.0,
+          0.0,
+          20.0
+        ],
+        "normal": [
+          -12.0,
+          0.0,
+          -40.0
+        ],
+        "material": "metal_panel_ceiling"
+      },
+      {
+        "name": "roof, stage end",
+        "point": [
+          0.0,
+          0.0,
+          20.0
+        ],
+        "normal": [
+          0.0,
+          12.0,
+          -40.0
+        ],
+        "material": "metal_panel"
+      },
+      {
+        "name": "roof, rear",
+        "point": [
+          0.0,
+          80.0,
+          20.0
+        ],
+        "normal": [
+          0.0,
+          -12.0,
+          -40.0
+        ],
+        "material": "metal_panel"
+      }
+    ],
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "cabinets": 8,
+      "cabinet": {
+        "name": "large-line",
+        "kind": "line",
+        "height": 0.44,
+        "fill": 0.9,
+        "coverage_deg": 90.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 500.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 40.0,
+        "hf_corner_hz": 18000.0,
+        "max_splay_deg": 5.0
+      },
+      "x": 12.02,
+      "y": 12.879999999999999,
+      "trim_height": 14.05,
+      "toe_in_deg": 5.5,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      },
+      "downfill": {
+        "cabinets": 3,
+        "cabinet": {
+          "name": "large-line-wide",
+          "kind": "line",
+          "height": 0.44,
+          "fill": 0.9,
+          "coverage_deg": 120.0,
+          "asymmetry_deg": 0.0,
+          "vertical_deg": 0.0,
+          "cd_freq": 500.0,
+          "lf_cardioid": 0.25,
+          "lf_corner_hz": 40.0,
+          "hf_corner_hz": 18000.0,
+          "max_splay_deg": 10.0
+        }
+      }
+    },
+    "side": {
+      "cabinets": 10,
+      "cabinet": {
+        "name": "medium-line",
+        "kind": "line",
+        "height": 0.34,
+        "fill": 0.88,
+        "coverage_deg": 110.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 700.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 55.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 10.0
+      },
+      "x": 15.6,
+      "y": 13.379999999999999,
+      "trim_height": 13.55,
+      "outward_deg": 50.0,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      },
+      "gain_db": -2.0
+    },
+    "front_fills": {
+      "count": 6,
+      "cabinet": {
+        "name": "fill-8",
+        "kind": "point",
+        "height": 0.28,
+        "fill": 1.0,
+        "coverage_deg": 100.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 100.0,
+        "cd_freq": 1500.0,
+        "lf_cardioid": 0.1,
+        "lf_corner_hz": 80.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 20.0
+      },
+      "y": 14.2,
+      "span": 18.0,
+      "height": 1.3,
+      "tilt_deg": 0.0,
+      "gain_db": 0.0
+    },
+    "subs": {
+      "layout": "cardioid_broadside",
+      "y": 14.6,
+      "count": 10,
+      "span": 17.0,
+      "depth": 0.7,
+      "arc_deg": 60.0
+    },
+    "tuning": {
+      "crossover_hz": 90.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0,
+      "processing": {
+        "cabinets_per_circuit": 2,
+        "level_drop_db": 2.0,
+        "air_compensation": true,
+        "max_boost_db": 6.0,
+        "max_cut_db": 12.0
+      }
+    }
+  }
+}

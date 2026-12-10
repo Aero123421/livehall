@@ -1,0 +1,156 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "warehouse",
+  "title": "Warehouse, ~2,000 standing (24 x 60 x 9 m)",
+  "description": "An industrial hall with nothing done to it: concrete floor, brick walls, sheet metal above, a long narrow room. The people are the only absorber worth the name, and they do nothing for the bass. The sound of a rave in a shed, on purpose. Material values are table values, not measurements of a room.",
+  "venue": {
+    "name": "Warehouse",
+    "width": 24.0,
+    "depth": 60.0,
+    "height": 9.0,
+    "stage_depth": 5.0,
+    "audience": {
+      "y": [
+        6.5,
+        52.0
+      ],
+      "half_width": 10.5,
+      "ear_height": 1.6
+    },
+    "foh": [
+      0.0,
+      32.0,
+      1.6
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "asphalt",
+        "regions": [
+          {
+            "u": [
+              -8.0,
+              8.0
+            ],
+            "v": [
+              0.0,
+              5.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -11.0,
+              11.0
+            ],
+            "v": [
+              6.0,
+              53.0
+            ],
+            "material": "crowd_standing"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "metal_panel"
+      },
+      "stage_wall": {
+        "material": "brick",
+        "regions": [
+          {
+            "u": [
+              -9.0,
+              9.0
+            ],
+            "v": [
+              0.0,
+              7.0
+            ],
+            "material": "drape_velour"
+          }
+        ]
+      },
+      "rear_wall": {
+        "material": "metal_panel"
+      },
+      "house_left": {
+        "material": "brick",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              60.0
+            ],
+            "v": [
+              5.0,
+              9.0
+            ],
+            "material": "metal_panel"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "brick",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              60.0
+            ],
+            "v": [
+              5.0,
+              9.0
+            ],
+            "material": "metal_panel"
+          }
+        ]
+      }
+    },
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "cabinets": 17,
+      "cabinet": {
+        "name": "compact-line",
+        "kind": "line",
+        "height": 0.24,
+        "fill": 0.85,
+        "coverage_deg": 110.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 900.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 70.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 12.0
+      },
+      "x": 8.924999999999999,
+      "y": 4.6,
+      "trim_height": 8.3,
+      "toe_in_deg": 6.0,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "subs": {
+      "layout": "cardioid_stacks",
+      "x": 7.6,
+      "y": 5.6,
+      "per_side": 4,
+      "spacing": 0.75,
+      "depth": 0.7
+    },
+    "tuning": {
+      "crossover_hz": 90.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0
+    }
+  }
+}

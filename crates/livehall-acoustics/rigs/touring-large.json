@@ -1,0 +1,27 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "touring-large",
+  "title": "Large touring system with side hangs and array processing",
+  "description": "Large-format elements over wide down-fill elements, medium-format side hangs, front fills, a cardioid sub line with a 60° arc delay and array processing on every hang.",
+  "rig": {
+    "mains": {
+      "cabinet": "large-line",
+      "downfill": {
+        "cabinet": "large-line-wide"
+      }
+    },
+    "side": {
+      "cabinet": "medium-line"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true,
+      "arc_deg": 60
+    },
+    "tuning": {
+      "processing": {}
+    }
+  }
+}

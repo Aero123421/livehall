@@ -16,7 +16,7 @@ cd livehall
 git sparse-checkout set browser-extension
 ```
 
-（リポジトリ全体をクローン済みなら、`browser-extension/` がそれです。あとで更新するときは `git pull` をして、`chrome://extensions` で拡張機能の再読み込みボタンを押します。）
+取得されるのは約 3 MB で、このフォルダと、リポジトリ直下の数ファイルです。（リポジトリ全体をクローン済みなら、`browser-extension/` がそれです。あとで更新するときは `git pull` をして、`chrome://extensions` で拡張機能の再読み込みボタンを押します。）
 
 ## 読み込み
 

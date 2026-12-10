@@ -329,7 +329,7 @@ Measured on a 2-vCPU cloud VM at **48 kHz, 128-sample blocks** (2.667 ms budget 
 
 Each value is the smaller of two runs. The VM is shared with other workloads, so the same measurement moves by tens of percent from one session to the next: the audio CPU of these venues has read between 1.3% and 2.5% of one core. Physics recomputation runs asynchronously on a worker thread and never stalls audio callbacks.
 
-`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **211 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
+`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **218 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
 
 ---
 

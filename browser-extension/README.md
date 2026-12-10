@@ -16,7 +16,7 @@ cd livehall
 git sparse-checkout set browser-extension
 ```
 
-(With the whole repository already cloned, the folder is `browser-extension/`. To update later: `git pull`, then press the reload button of the extension in `chrome://extensions`.)
+The clone is about 3 MB: the folder and the few files at the top of the repository. (With the whole repository already cloned, the folder is `browser-extension/`. To update later: `git pull`, then press the reload button of the extension in `chrome://extensions`.)
 
 ## Load it
 

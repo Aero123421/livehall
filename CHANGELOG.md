@@ -15,7 +15,7 @@ Chrome / Edge 用の拡張機能を足しました。タブの音（動画、配
 ### エンジン
 
 - `livehall-acoustics`：スレッドと時計を `par` モジュール経由にしました。ネイティブではこれまでどおり `std` のもの、`wasm32`（と、テスト用の feature `inline-threads`）ではその場で順に実行します。インパルス応答は、どちらでもバイト単位で同じです（クラブ、アリーナ、教会、ドーム＋フェス用リグの後方で確認）。
-- 新しいクレート `livehall-wasm`（公開 API：`handle`、`scene_of`、`pink_level_db`）。テスト7本。
+- 新しいクレート `livehall-wasm`（公開 API：`handle`、`scene_of`、`pink_level_db`）。テスト7本。ワークスペースのテストは 218本になりました（0.5.1 は 211本）。
 - CI に `Extension` ワークフローが加わりました。WebAssembly のモジュールをビルドし、拡張機能のテスト（Node と Chrome）を走らせます。ビルドしたモジュールがリポジトリのものと違えば、そのブランチにコミットします。
 
 ## 0.5.1

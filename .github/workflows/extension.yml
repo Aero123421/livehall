@@ -1,0 +1,72 @@
+# Builds the WebAssembly module of the browser extension from the engine,
+# tests the extension with it, and keeps the copy in browser-extension/engine/
+# in step with the source: if the module built here differs from the one in
+# the repository, this workflow commits the new one to the branch it ran on.
+name: Extension
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "crates/livehall-acoustics/**"
+      - "crates/livehall-wasm/**"
+      - "browser-extension/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/extension.yml"
+  pull_request:
+    paths:
+      - "crates/livehall-acoustics/**"
+      - "crates/livehall-wasm/**"
+      - "browser-extension/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/extension.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extension-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the WebAssembly module
+        run: |
+          cargo build --release --locked --target wasm32-unknown-unknown -p livehall-wasm
+          cp target/wasm32-unknown-unknown/release/livehall_wasm.wasm browser-extension/engine/livehall.wasm
+          ls -l browser-extension/engine/livehall.wasm
+
+      - name: Build the command-line tool (the reference for the tests)
+        run: cargo build --release --locked -p livehall-cli
+
+      - name: Test the extension
+        run: |
+          if [ -d browser-extension/test ]; then
+            LIVEHALL_CLI="$PWD/target/release/livehall" node --test browser-extension/test/
+          fi
+
+      - name: Commit the module if it changed
+        if: github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- browser-extension/engine/livehall.wasm \
+             && git ls-files --error-unmatch browser-extension/engine/livehall.wasm >/dev/null 2>&1; then
+            echo "browser-extension/engine/livehall.wasm is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add browser-extension/engine/livehall.wasm
+          git commit -m "Extension: rebuild livehall.wasm from ${GITHUB_SHA::7} [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

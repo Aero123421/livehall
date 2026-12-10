@@ -1788,7 +1788,7 @@ impl RoomResponse {
             .unwrap_or(1)
             .clamp(1, 8)
             .min(jobs.len().max(1));
-        let traced: Vec<(usize, raytrace::Histogram)> = std::thread::scope(|sc| {
+        let traced: Vec<(usize, raytrace::Histogram)> = crate::par::scope(|sc| {
             let handles: Vec<_> = (0..workers)
                 .map(|_| {
                     let (next, jobs, mats, t0) = (&next, &jobs, &mats, &t0);

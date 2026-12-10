@@ -32,6 +32,7 @@ pub mod material;
 pub mod math;
 pub mod metrics;
 pub mod modal;
+pub mod par;
 pub mod presets;
 pub mod processing;
 pub mod raytrace;

@@ -11,3 +11,8 @@ realfft.workspace = true
 rustfft.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[features]
+# Runs the simulation without threads, as a browser (WebAssembly) does.
+# For testing that code path natively; see `par`.
+inline-threads = []

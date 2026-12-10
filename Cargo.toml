@@ -6,6 +6,7 @@ members = [
     "crates/livehall",
     "crates/livehall-ffi",
     "crates/livehall-cli",
+    "crates/livehall-wasm",
 ]
 
 [workspace.package]

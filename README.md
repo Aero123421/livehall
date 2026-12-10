@@ -16,9 +16,9 @@
 
 ## What is livehall?
 
-**livehall** simulates how a concert PA system sounds inside a real physical venue—from an intimate 80-seat jazz club to a 60,000-capacity stadium—and renders audio through it in real time or offline.
+**livehall** simulates how a concert PA system sounds inside a venue modelled from its geometry and surface materials—from an intimate 80-seat jazz club to a 60,000-capacity stadium—and renders audio through it in real time or offline.
 
-Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front fills, and delay towers inside a 3D venue with per-surface acoustic materials and audience occupancy. `livehall` computes the full acoustic impulse response on a background worker thread and streams it to a **zero-latency, allocation-free, lock-free** audio processor.
+Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front fills, and delay towers inside a 3D venue with per-surface acoustic materials and audience occupancy. `livehall` computes the full acoustic impulse response on a background worker thread and streams it to an **allocation-free, lock-free** audio processor whose convolution adds **no latency**.
 
 ### Key Highlights
 
@@ -27,12 +27,13 @@ Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front
   - **Low-Frequency Wave Modes**: Analytical modal summation (Morse & Bolt) for small closed rooms below the Schroeder transition, seamlessly bridged with geometric acoustics.
   - **Late Reverberation**: Importance-sampled diffuse-rain ray tracing with population control, synthesized as deterministic STFT noise matching the receiver's diffuse-field coherence.
 - **Realistic Concert PA Modeling**
-  - **12 cabinet models** (line-array elements, constant-curvature arcs, point-source horns, subwoofers) and **18 built-in PA rigs** (touring line arrays, frontal 3–9 hangs, 270° hangs, cardioid/endfire/arc-delayed sub arrays, front fills, delay towers, distributed columns).
+  - **12 cabinet models** (line-array elements, constant-curvature elements, point sources, a fill speaker and a column element; subwoofers are modelled separately, as arrays of monopole sources) and **18 built-in PA rigs** (touring line arrays, frontal 3–9 hangs, 270° hangs, cardioid/endfire/arc-delayed sub arrays, front fills, delay towers, distributed columns).
   - Automatic splay calculation along venue audience cross-sections, time/phase alignment, optional array processing, and FOH-calibrated EQ & sub levels.
 - **17 Built-in Venues + Custom JSON Packs**
   - From `jazz-club`, `livehouse`, and `club` to `concert-hall`, `church`, `warehouse`, `arena`, `dome`, `stadium`, and `outdoor`, with adjustable `--occupancy` (`0.0` empty to `1.0` full).
-- **Zero-Latency Real-Time Engine**
-  - Non-uniform partitioned convolution (direct FIR + UPOLS) running at **1.3%–2.3% of one CPU core** (48 kHz, 128-sample blocks), with click-free IR crossfading as you walk through the venue or turn your head.
+- **Zero-Latency Convolution, Real-Time Safe**
+  - Non-uniform partitioned convolution (direct FIR + UPOLS) running at about **1–3% of one CPU core** on a 2-vCPU cloud VM (48 kHz, 128-sample blocks), with click-free IR crossfading as you walk through the venue or turn your head.
+  - The convolution itself adds no latency. The output limiter, which is on by default, adds its look-ahead (64 samples, 1.3 ms at 48 kHz; this is what `latency_samples()` reports). `EngineConfig::new(fs).without_limiter()` gives zero latency.
 - **Flexible I/O & Language Bindings**
   - **Inputs**: `mono`, `stereo`, `stereo+sub` (3ch).
   - **Outputs**: `binaural` (rigid-sphere head + structural pinna model, diffuse-field equalized), virtual stereo microphones (`ortf`, `xy`, `ab`, `blumlein`, `omni`), `mono`, and **first-order Ambisonics** (4ch).
@@ -285,7 +286,7 @@ Acoustic measurements at FOH (omnidirectional mic, simulated average over 5 seed
 | `arena` | ~15,000 · 70×100×28 m, 3 stands + 2-plane roof | 159,250 m³ | 2.34 → 1.64 s | 2.77 s | 14.0 dB |
 | `expo` | ~12,000 · 70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.23 s | 4.5 dB |
 | `dome` | ~45,000 · 180×180×40 m, 3 stands + 4-plane roof | 910,800 m³ | 3.84 → 3.69 s | 4.33 s | 8.4 dB |
-| `amphitheatre` | ~3,000 · timber shell + raked lawn | Open | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
+| `amphitheatre` | ~3,000 · timber stage shell, benches on a flat floor + concrete rake | Open | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
 | `stadium` | ~60,000 · 150×200 m, 3 stands | Open | 2.45 → 2.57 s* | 2.21 s | 14.3 dB |
 | `outdoor` | Roofed stage + open lawn | Open | 0.82 → 0.82 s* | 1.09 s | 21.7 dB |
 
@@ -305,7 +306,7 @@ Measured on a 2-vCPU cloud VM at **48 kHz, 128-sample blocks** (2.667 ms budget 
 | `dome` | 6.8 s | 1.44 s | 0.32 s | 0.16 s | 2.29% | 0.064 / 0.186 / 0.264 ms |
 | `outdoor` | 1.6 s | 0.99 s | 0.14 s | 0.10 s | 1.57% | 0.030 / 0.188 / 0.249 ms |
 
-Physics recomputation runs asynchronously on a worker thread and never stalls audio callbacks.
+Each value is the smaller of two runs. The VM is shared with other workloads, so the same measurement moves by tens of percent from one session to the next: the audio CPU of these venues has read between 1.3% and 2.5% of one core. Physics recomputation runs asynchronously on a worker thread and never stalls audio callbacks.
 
 `livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **210 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
 
@@ -315,10 +316,12 @@ Physics recomputation runs asynchronously on a worker thread and never stalls au
 
 - **Convex polyhedra only**: Under-balcony shadows, pillars, and concave curved domes are not modeled (every seat has line-of-sight to every source).
 - **Parametric directivity**: Speaker models are analytical class representatives rather than manufacturer GLL/CLF measurements; array processing adjusts per-circuit level and EQ rather than per-box FIR beam steering.
-- **No DAW plugin binary**: `livehall` provides the real-time engine API, C ABI, and a plugin skeleton—not a compiled VST3/AU/CLAP binary.
+- **No DAW plugin binary**: `livehall` provides the real-time engine API, C ABI, and a plugin skeleton—not a compiled VST3/AU/CLAP binary. The engine has not been run inside a real DAW or with a real audio device; CI builds and tests it on Linux, macOS and Windows.
 - **Diffuse late reverb**: Early reflections are fully directional, while late reverberation is synthesized as a diffuse field (no directional flutter echoes). Stage monitors, audience noise, and speaker nonlinearity/distortion are not modeled.
 - **Modal bass scope**: Analytical modal summation applies to closed shoebox rooms (e.g., `club`, `livehouse`, `jazz-club`); venues with sloped stands use geometric acoustics.
 - **Memory & offline rendering**: Real-time instances use ~55–240 MB at 48 kHz depending on `max_ir_seconds`; `livehall render` loads the full input audio into memory.
+- **Generic venues, not measured buildings**: Material values are generic or come from published absorption tables (the 16 materials added in v0.5); no venue reproduces a specific real building. For v0.5, the empty-room reverberation of `club`, `livehouse`, `hall` and `arena` was compared with published surveys of real venues, to see where in the measured range it falls ([`docs/VENUES.md`](docs/VENUES.md)).
+- **Checked by measurement, not by listening tests**: The validation suite compares against analytical solutions, standards and a second solution method. The rendering of real music was evaluated with measurements only (level, spectral balance, bass decay, limiter action). v0.5.0 was not independently reviewed before release (v0.3.0–v0.4.2 were).
 
 ---
 

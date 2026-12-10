@@ -1,5 +1,5 @@
-# Builds and tests on Linux, macOS and Windows. Written for GitHub Actions;
-# it has not run yet (the project was developed and verified on Linux x86-64).
+# Builds and tests on Linux, macOS and Windows, build-checks the minimum Rust
+# version (1.77) and compiles the C examples against the C API.
 name: CI
 on: [push, pull_request]
 

@@ -63,17 +63,37 @@ Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front
 
 ---
 
-## Quick Start
+## Installation & Quick Start
 
-Requires **Rust 1.77+**.
+### Pre-built Binaries (CLI & C/C++ Library)
+
+Download pre-built archives from the [GitHub Releases](https://github.com/Aero123421/livehall/releases) page (no Rust toolchain required):
+
+- **CLI (`livehall`)**: macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), Windows (x86_64)
+- **C / C++ Library (`liblivehall_c`)**: shared & static libraries + `include/livehall.h` for macOS, Linux, and Windows
+
+### From Source (Rust 1.77+)
 
 ```bash
+# Install CLI directly with Cargo
+cargo install --git https://github.com/Aero123421/livehall livehall-cli
+
+# Or clone and build locally
 git clone https://github.com/Aero123421/livehall.git
 cd livehall
 cargo build --release
 ```
 
-Run the CLI (`./target/release/livehall`):
+Or add as a Rust library dependency in `Cargo.toml`:
+
+```toml
+[dependencies]
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.0" }
+```
+
+### CLI Quick Start
+
+Run the CLI (`livehall` or `./target/release/livehall`):
 
 ```bash
 B=./target/release/livehall

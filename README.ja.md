@@ -63,17 +63,37 @@
 
 ---
 
-## クイックスタート
+## インストールとクイックスタート
 
-**Rust 1.77 以降**が必要です。
+### ビルド済みバイナリ（CLI・C/C++ ライブラリ）
+
+[GitHub Releases](https://github.com/Aero123421/livehall/releases) から各 OS 向けのアーカイブをダウンロードしてすぐ利用できます（Rust 環境不要）：
+
+- **CLI（`livehall`）**: macOS（Apple Silicon / Intel）、Linux（x86_64 / ARM64）、Windows（x86_64）
+- **C / C++ ライブラリ（`liblivehall_c`）**: 共有・静的ライブラリ ＋ `include/livehall.h`（macOS / Linux / Windows）
+
+### ソースからビルド（Rust 1.77 以降）
 
 ```bash
+# Cargo で CLI を直接インストール
+cargo install --git https://github.com/Aero123421/livehall livehall-cli
+
+# またはリポジトリをクローンしてビルド
 git clone https://github.com/Aero123421/livehall.git
 cd livehall
 cargo build --release
 ```
 
-CLI（`./target/release/livehall`）の基本的な使い方：
+Rust ライブラリとして使う場合は `Cargo.toml` に以下を追加します：
+
+```toml
+[dependencies]
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.0" }
+```
+
+### CLI の基本操作
+
+CLI（`livehall` または `./target/release/livehall`）の使い方：
 
 ```bash
 B=./target/release/livehall

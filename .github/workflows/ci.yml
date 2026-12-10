@@ -20,6 +20,15 @@ jobs:
       - run: cargo clippy --release --workspace --all-targets -- -D warnings
       - run: cargo test --release --workspace
       - run: cargo run --release -p livehall-cli -- validate
+      # The release workflow compares the tag with this; the files have CRLF
+      # line ends on Windows.
+      - name: The version as the release workflow reads it
+        shell: bash
+        run: |
+          v="$(sed -n 's/^version = "\([^"]*\)".*$/\1/p' Cargo.toml | head -n 1)"
+          echo "version in Cargo.toml: ${v}"
+          test -n "${v}"
+          test "$(cargo run --release -q -p livehall-cli -- --version | tr -d '\r')" = "livehall ${v}"
       - run: cargo run --release --example plugin_skeleton
 
   msrv:
@@ -61,7 +70,7 @@ jobs:
       - name: Version in Cargo.toml
         id: version
         shell: bash
-        run: echo "version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^version = "\([^"]*\)".*$/\1/p' Cargo.toml | head -n 1)" >> "$GITHUB_OUTPUT"
       - name: Build against glibc 2.28
         run: bash scripts/linux-build.sh "${{ matrix.target }}"
       - name: Package

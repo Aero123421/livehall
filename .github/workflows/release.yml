@@ -37,7 +37,7 @@ jobs:
       - name: The tag is the version in Cargo.toml
         shell: bash
         run: |
-          want="v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          want="v$(sed -n 's/^version = "\([^"]*\)".*$/\1/p' Cargo.toml | head -n 1)"
           if [ "${GITHUB_REF_NAME}" != "${want}" ]; then
             echo "::error::the tag ${GITHUB_REF_NAME} is not the version in Cargo.toml (${want})"
             exit 1

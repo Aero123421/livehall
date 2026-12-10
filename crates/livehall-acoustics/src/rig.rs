@@ -340,7 +340,8 @@ pub struct SystemTuning {
     /// Linkwitz–Riley 24 dB/oct crossover between subs and tops, Hz.
     pub crossover_hz: f64,
     /// Subwoofer level relative to the tops, as measured in the room at FOH
-    /// (direct plus reverberant sound), dB.
+    /// (direct plus reverberant sound), dB. The default is +7 since 0.5.1
+    /// (+4 before).
     pub sub_level_db: f64,
     /// Low cut-off (vented-box tuning) of the subs, Hz.
     pub sub_low_cut_hz: f64,
@@ -361,7 +362,7 @@ impl Default for SystemTuning {
     fn default() -> Self {
         SystemTuning {
             crossover_hz: 90.0,
-            sub_level_db: 4.0,
+            sub_level_db: 7.0,
             sub_low_cut_hz: 30.0,
             align_at_foh: true,
             sub_delay_offset_ms: 0.0,

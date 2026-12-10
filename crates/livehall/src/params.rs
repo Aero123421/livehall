@@ -195,7 +195,7 @@ pub const PARAMS: [ParamInfo; 16] = {
             "sub_tuning",
             "Sub tuning target",
             "dB",
-            (-12.0, 12.0, 4.0),
+            (-12.0, 12.0, 7.0),
             Venue,
         ),
         info(

@@ -15,6 +15,22 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 #[test]
+fn the_version_is_printed_three_ways_and_before_the_help() {
+    let expected = format!("livehall {}\n", env!("CARGO_PKG_VERSION"));
+    for arg in ["--version", "-V", "version"] {
+        let out = bin().arg(arg).output().unwrap();
+        assert!(out.status.success(), "{arg}");
+        assert_eq!(String::from_utf8_lossy(&out.stdout), expected, "{arg}");
+    }
+    // Without a command the command is "help": the version still comes first.
+    let help = bin().output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains("USAGE"));
+    // A misspelt option is still an error.
+    let out = bin().arg("--versio").output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
 fn validate_passes() {
     let out = bin().arg("validate").output().unwrap();
     let text = String::from_utf8_lossy(&out.stdout);

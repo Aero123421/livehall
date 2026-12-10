@@ -208,7 +208,7 @@
     },
     "tuning": {
       "crossover_hz": 90.0,
-      "sub_level_db": 4.0,
+      "sub_level_db": 7.0,
       "sub_low_cut_hz": 30.0,
       "align_at_foh": true,
       "sub_delay_offset_ms": 0.0,

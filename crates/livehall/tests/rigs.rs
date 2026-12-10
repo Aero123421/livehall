@@ -125,12 +125,19 @@ fn a_state_written_by_0_3_0_restores_completely() {
     assert_eq!(settings.param(ParamId::ListenerY), 1.0);
     assert_eq!(settings.param(ParamId::Yaw), 20.0);
     assert_eq!(settings.param(ParamId::SubsLevel), -2.0);
-    // The scene is the dome of today with those parameters applied.
+    // The scene is the dome of today with those parameters applied, and
+    // with the one thing the state carries that has changed since: the
+    // sub level of the tuning, +4 dB when it was written and +7 dB in the
+    // rigs of 0.5.1. A saved state keeps the level it was saved with.
     let mut now = Settings::new(VenueLibrary::builtin().scene("dome").unwrap()).unwrap();
     now.set_param(ParamId::OutputGain, -3.0).unwrap();
     now.set_param(ParamId::ListenerY, 1.0).unwrap();
     now.set_param(ParamId::Yaw, 20.0).unwrap();
     now.set_param(ParamId::SubsLevel, -2.0).unwrap();
+    assert_eq!(settings.param(ParamId::SubTuning), 4.0);
+    assert_eq!(now.param(ParamId::SubTuning), 7.0);
+    assert_ne!(settings.scene(), now.scene());
+    now.set_param(ParamId::SubTuning, 4.0).unwrap();
     assert_eq!(settings.scene(), now.scene());
     // Written again it loads again, into the same settings.
     let again = Settings::from_state_json(&settings.state_json()).unwrap();

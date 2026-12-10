@@ -1,0 +1,304 @@
+<div align="center">
+
+# livehall
+
+**ライブ会場のPAを、物理計算で耳まで届ける。Rust製の音響シミュレーション＋遅延ゼロのリアルタイム畳み込みエンジン。**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-1.77%2B-orange.svg?logo=rust)](Cargo.toml)
+[![CI](https://github.com/Aero123421/livehall/actions/workflows/ci.yml/badge.svg)](https://github.com/Aero123421/livehall/actions/workflows/ci.yml)
+
+[English](README.md) | **日本語**
+
+</div>
+
+---
+
+## livehall とは？
+
+**livehall** は、80席のジャズクラブから6万人規模のスタジアムまで、ライブ会場の PA システムが客席でどのように聴こえるかを物理計算で再現し、リアルタイムまたはオフラインで音声をレンダリングする音響エンジンです。
+
+一般的なリバーブのパラメータをツマミで調整するのではなく、面ごとの材質や客の入りを設定した3Dの会場にラインアレイ・サブウーファー・フロントフィル・ディレイタワーを配置します。裏の計算スレッドでインパルス応答（IR）を合成し、**遅延ゼロ・メモリ確保なし・ロックフリー**の音声スレッドへシームレスに受け渡します。
+
+### 主な特徴
+
+- **ハイブリッド物理音響モデル（`f64`、`#![forbid(unsafe_code)]`）**
+  - **直接音・初期反射**: 全ユニットの位相込み合算と厳密な鏡像法（直方体は Allen & Berkley 格子、傾斜スタンドや屋根付き会場は Borish の一般凸多面体アルゴリズム）。反射点ごとの材質吸音と ISO 9613-1 空気吸収を適用。
+  - **低域の波動モード**: 小さい密閉会場の低域は固有モードの和（Morse & Bolt）で計算し、幾何音響と自然に接続。
+  - **後期残響**: パワーバルーンを重点サンプリングしたレイトレーシング（diffuse rain＋個体数制御）から、受音方式の拡散音場コヒーレンスを再現した決定的な STFT ノイズを生成。
+- **実践的なコンサート PA モデリング**
+  - **12機種のスピーカーカタログ**（ラインアレイ、コンスタントカーブ、ポイントソース、サブウーファー）と **18種類の PA リグ**（ツーリング用ラインアレイ、フロンタル 3〜9 ハング、270°ハング、カーディオイド／エンドファイア／アークディレイ・サブ列、フロントフィル、ディレイタワー、分散コラムなど）。
+  - 客席断面に沿ったスプレー角の自動設計、到達時間・位相合わせ、アレイプロセッシング、FOH 基準の EQ・サブレベル自動校正を搭載。
+- **17種類の同梱会場＋JSONパック対応**
+  - `jazz-club`・`livehouse`・`club` から `concert-hall`・`church`・`warehouse`・`arena`・`dome`・`stadium`・`outdoor` まで収録。客の入り（`--occupancy 0.0〜1.0`）も連続的に変更可能。
+- **遅延ゼロのリアルタイム処理**
+  - 非一様分割畳み込み（直接型 FIR＋UPOLS）により、48 kHz・ブロック128 で **1コアあたり 1.3〜2.3% の CPU 負荷**を実現。会場内を歩いたり顔を向けたりしてもクリックなしで IR をクロスフェード。
+- **柔軟な入出力と他言語バインディング**
+  - **入力**: `mono` / `stereo` / `stereo+sub`（3ch）。
+  - **出力**: `binaural`（剛体球頭部＋耳介構造モデル、拡散音場等化済み）、ステレオマイク（`ortf` / `xy` / `ab` / `blumlein` / `omni`）、`mono`、**1次アンビソニクス**（4ch）。
+  - **Rust ライブラリ**、**CLI ツール**、**C99 ABI**（`liblivehall_c`、C / Python `ctypes` サンプル同梱）として利用可能。
+
+---
+
+## シミュレーション結果の例
+
+<table>
+  <tr>
+    <td align="center"><b>直接音カバレッジ — アリーナ（4 kHz）</b></td>
+    <td align="center"><b>直接音カバレッジ — ドーム（1 kHz、青点＝ディレイタワー）</b></td>
+  </tr>
+  <tr>
+    <td><img src="demo/maps/arena_4000Hz.png" alt="アリーナ 4 kHz カバレッジマップ" width="100%"/></td>
+    <td><img src="demo/maps/dome_1000Hz.png" alt="ドーム 1 kHz カバレッジマップ" width="100%"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>クラブの低域：固有モード解 vs 幾何音響</b></td>
+    <td align="center"><b>各会場の減衰曲線（500 Hz）</b></td>
+  </tr>
+  <tr>
+    <td><img src="demo/plots/club_bass.png" alt="クラブ低域のモード解と幾何音響の比較" width="100%"/></td>
+    <td><img src="demo/plots/decay_500Hz.png" alt="各会場の 500 Hz 減衰曲線" width="100%"/></td>
+  </tr>
+</table>
+
+---
+
+## クイックスタート
+
+**Rust 1.77 以降**が必要です。
+
+```bash
+git clone https://github.com/Aero123421/livehall.git
+cd livehall
+cargo build --release
+```
+
+CLI（`./target/release/livehall`）の基本的な使い方：
+
+```bash
+B=./target/release/livehall
+
+# テスト曲を生成（--loud で市販の曲並みの音圧）
+$B demo-signal dry.wav
+
+# 指定した会場・席で鳴らした音を書き出す
+$B render dry.wav out.wav --preset arena --seat stands
+
+# 手持ちの曲を処理（--limit-top で全体ゲイン下げとリミッターの分担を指定）
+$B render song.wav out.wav --preset arena --seat front --limit-top 3
+
+# 客を入れる前の空の会場を再現（--occupancy 0.0〜1.0）
+$B render dry.wav out.wav --preset warehouse --occupancy 0
+
+# ドームの最前列から最後方へ歩きながらレンダリング
+$B walk dry.wav walk.wav --preset dome --from front --to back
+
+# ISO 3382 の音響指標（T20 / T30 / EDT / C80 / D50 / Ts）を解析
+$B analyze --preset hall
+
+# 直接音のカバレッジマップを SVG で出力
+$B map --preset dome --band 4000 --out map.svg
+
+# 2×2 インパルス応答を 4ch WAV で書き出す
+$B ir ir.wav --preset club
+
+# 物理・信号処理の検証スイートとベンチマークを実行
+$B validate
+$B bench --preset arena
+```
+
+同梱の会場・材質・PA リグの確認や、カスタムシーン JSON の書き出し：
+
+```bash
+$B presets ; $B materials
+$B rigs ; $B cabinets
+$B render dry.wav out.wav --preset arena --rig arena-270
+$B render mono.wav amb.wav --preset church --in mono --out ambisonics
+$B scene --preset arena > my_scene.json
+```
+
+全オプション（`--pos`, `--yaw`, `--mode`, `--quality`, `--mix`, `--sub-db`, `--temp`, `--humidity`, `--processing`, `--no-towers` など）は `livehall help` で確認できます。
+
+---
+
+## デモ音声を聴く
+
+[`demo/audio/`](demo/audio/) にヘッドホン向けのレンダリング済みサンプルを同梱しています（元音源 `00_dry.wav` は本ツールで生成したテスト曲）。`sh demo/make_demo.sh` で全 36 ファイルを再生成できます。
+
+| ファイル | 内容 |
+|---|---|
+| `01_club_foh.wav` / `02_club_foh_geometric_bass.wav` | クラブ FOH：固有モード解の低域（70 Hz 以下）vs 幾何音響のみの低域 |
+| `03_hall_foh.wav` / `04_arena_foh.wav` / `06_dome_foh.wav` / `09_outdoor_foh.wav` | 主要な会場の FOH 聴き比べ |
+| `07_dome_rear_floor_with_delay_towers.wav` / `08_…without_delay_towers.wav` | ドーム後方平土間（`x=18 m, y=128 m`）でのディレイタワーあり／なし（レベル +2〜5 dB、C80 +0.6〜2.3 dB） |
+| `10_arena_walk_front_to_back.wav` | アリーナの最前列から最後方へ歩きながらリアルタイムに IR を差し替え |
+| `11_hall_foh_speakers_ortf.wav` | スピーカー再生向けの ORTF ステレオマイク受音（ホール FOH） |
+| `12_club_front_head_turned_left.wav` | クラブ最前列で顔を左へ 60° 向けた状態 |
+| `17_hall_back_point_source_rig.wav` / `18_hall_back_touring_rig.wav` | ホール最後列：ポイントソース PA vs ラインアレイ PA |
+| `19_arena_beside_stage_own_rig.wav` / `20_arena_beside_stage_arena_270_rig.wav` | アリーナのステージ横スタンド：標準リグ vs 270°ハング付きリグ |
+| `27_warehouse_foh.wav` / `32_warehouse_foh_empty.wav` | 倉庫の満員 vs 空（`--occupancy 0` で中域 T30 が 1.75 秒 → 6.06 秒に変化） |
+| `15_church_foh.wav` / `35_church_foh_distributed_rig.wav` | 教会の標準 PA vs 分散コラムアレイ（`distributed`） |
+
+---
+
+## ライブラリとしての使い方
+
+### Rust
+
+```rust
+use livehall::{create, presets, EngineConfig, Vec3};
+
+let scene = presets::preset("arena").unwrap();
+let (controller, mut processor) = create(scene, EngineConfig::new(48_000.0))?;
+
+// 音声スレッド：任意のブロック長で動作、メモリ確保・ロック・待機なし
+processor.process(&in_l, &in_r, &mut out_l, &mut out_r);
+
+// 制御スレッド：移動・顔の向き・会場変更（裏で再計算しクリックなしで反映）
+controller.set_listener(Vec3::new(3.0, 70.0, 1.6), 30.0)?;
+controller.update(|s| s.mix.late_db = -3.0)?;
+controller.update(|s| s.venue.occupancy = 0.0)?;
+controller.set_master_gain_db(-3.0); // 即時反映（リアルタイム安全）
+```
+
+多チャンネル入出力・プラグインパラメータ・状態保存の例：
+
+```rust
+use livehall::{create, EngineConfig, InputLayout, OutputLayout, ParamId, VenueLibrary};
+
+let scene = VenueLibrary::builtin().scene("church").unwrap();
+let cfg = EngineConfig::new(48_000.0)
+    .with_layout(InputLayout::StereoSub, OutputLayout::Ambisonics);
+let (controller, mut processor) = create(scene, cfg)?;
+
+processor.process_multi(&[&l, &r, &sub], &mut [&mut w, &mut y, &mut z, &mut x]);
+
+controller.set_param(ParamId::ListenerY, 0.8)?;
+controller.set_param(ParamId::Bypass, 1.0)?;
+let state = controller.state_json();
+let (latency, tail) = (controller.latency_samples(), controller.tail_samples());
+```
+
+オフライン変換には `livehall::render_offline(&scene, fs, &l, &r, true)` が使えます。DAW プラグイン統合の詳細は [`docs/PLUGIN.md`](docs/PLUGIN.md) と `cargo run --release --example plugin_skeleton` を参照してください。
+
+### C / C++（および Python）
+
+`cargo build --release -p livehall-ffi` で `liblivehall_c.{so,dylib,a}` をビルドできます（ヘッダは [`crates/livehall-ffi/include/livehall.h`](crates/livehall-ffi/include/livehall.h)）：
+
+```c
+#include "livehall.h"
+
+lh_engine *e = lh_create(48000.0, "dome", err, sizeof err);
+lh_process(e, in_l, in_r, out_l, out_r, frames); /* 音声スレッド */
+lh_set_seat(e, "stands");                        /* 制御スレッド */
+lh_destroy(e);
+```
+
+[`examples/c/`](examples/c/)（`walk.c`, `multichannel.c`, `rigs.c`）および [`examples/python/livehall_ctypes.py`](examples/python/livehall_ctypes.py) に動作例があります。
+
+---
+
+## アーキテクチャ
+
+```text
+制御スレッド (Controller)          物理スレッド (worker)                    音声スレッド (Processor)
+─────────────────────────         ─────────────────────────────────        ──────────────────────────────
+set_scene / set_listener  ──▶  ① 機材ステージ（会場・機材変更時のみ）         process() / lh_process()
+（無効なシーンは即エラー）         ・客席断面に沿ったアレイスプレー設計        ・遅延ゼロの非一様分割畳み込み
+                                   ・会場内実測ベースのEQ・サブ位相/レベル     ・新IRウォームアップ後の
+                                   ・ディレイタワーの遅延・レベル               クリックなしクロスフェード
+                                   ・パワーバルーン、固有モードと減衰          ・ルックアヘッドリミッタ
+                                ② 幾何ステージ（リスナー移動時）              ・確保・ロック・待機なし
+                                   ・全ユニットの鏡像法（反射点ごとの材質）
+                                   ・個体数制御つきレイトレーシング
+                                   ・低域モード和の伝達関数
+                                ③ 合成ステージ（顔の向き・受音方式・ミックス）
+                                   ・帯域制限インパルス＋零位相フィルタバンク
+                                   ・STFT拡散音場コヒーレンス後期残響
+                                ──▶ ロックフリーメールボックスでIR受け渡し ──▶
+```
+
+### Workspace 構成
+
+| Crate | 役割 |
+|---|---|
+| `livehall-acoustics` | 物理音響モデル、PA リグ自動設計、IR 合成（`f64`、`unsafe` 禁止） |
+| `livehall-render` | 遅延ゼロ分割畳み込み（最大 4×4）、IR クロスフェード、多チャンネルリミッタ、メールボックス（`f32`） |
+| `livehall` | リアルタイムエンジン本体（`Controller` + `Processor`）、パラメータ管理、JSON 状態保存 |
+| `livehall-ffi` | C99 ABI（`include/livehall.h`）。C / C++ / Python などから利用可能 |
+| `livehall-cli` | コマンドラインツール `livehall` |
+
+---
+
+## 同梱の17会場
+
+FOH・無指向マイクでのシミュレーション音響値（5シード平均）：
+
+| 会場 | 規模・形状 | 容積 | T30 (500 Hz–1 kHz) 空 → 満員 | T30 (125 Hz, 満員) | C80 (1 kHz, 満員) |
+|---|---|---:|---:|---:|---:|
+| `jazz-club` | 約80席・9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 18.6 dB |
+| `livehouse` | 約150人・8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.45 s | 20.7 dB |
+| `club` | 約350人・14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.77 s | 17.9 dB |
+| `theater` | 約1,200席・26×36×16 m（後方傾斜） | 14,430 m³ | 1.40 → 1.31 s | 1.93 s | 7.2 dB |
+| `hall` | 約2,000人・30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.53 s | 14.1 dB |
+| `concert-hall` | 約1,700席・22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.17 s | 8.5 dB |
+| `church` | 約400人・16×44×18 m（切妻木造屋根） | 10,560 m³ | 6.87 → 2.86 s | 3.84 s | −0.9 dB |
+| `gym` | 約1,000人・30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.26 s | 10.1 dB |
+| `warehouse` | 約2,000人・24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.41 s | 9.6 dB |
+| `tent` | 約8,000人・50×80 m（棟高 14 m） | 42,000 m³ | 2.00 → 1.72 s | 1.77 s | 10.2 dB |
+| `octagon` | 約12,000人・差し渡し 80 m（3面スタンド＋四角錐屋根） | 110,098 m³ | 2.05 → 1.41 s | 2.49 s | 10.6 dB |
+| `arena` | 約15,000人・70×100×28 m（3面スタンド＋2面屋根） | 159,250 m³ | 2.34 → 1.64 s | 2.77 s | 14.0 dB |
+| `expo` | 約12,000人・70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.23 s | 4.5 dB |
+| `dome` | 約45,000人・180×180×40 m（3面スタンド＋4面屋根） | 910,800 m³ | 3.84 → 3.69 s | 4.33 s | 8.4 dB |
+| `amphitheatre` | 約3,000席・木製シェル＋傾斜芝生 | 屋外 | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
+| `stadium` | 約60,000人・150×200 m（3面スタンド） | 屋外 | 2.45 → 2.57 s* | 2.21 s | 14.3 dB |
+| `outdoor` | 屋根付きステージ＋芝生 | 屋外 | 0.82 → 0.82 s* | 1.09 s | 21.7 dB |
+
+*\*屋根のない会場の T30 は拡散残響ではなく遠方からの弱い反射の減衰時間です（1 kHz EDT：野外 0.04 秒、野外音楽堂 0.06 秒、スタジアム 0.13 秒）。*
+
+---
+
+## 性能と検証
+
+2 vCPU のクラウド VM 上で **48 kHz・ブロック128**（1ブロックの予算 2.667 ms）で計測：
+
+| 会場 | IR 長 | 新しい会場（FOH校正込み） | リスナー移動 | 頭の回転 | 音声CPU（1コア比） | ブロック処理時間（中央値 / p99 / p99.9） |
+|---|---:|---:|---:|---:|---:|---:|
+| `club` | 1.1 s | 1.22 s | 0.16 s | 0.07 s | 1.28% | 0.022 / 0.157 / 0.240 ms |
+| `hall` | 2.1 s | 0.79 s | 0.18 s | 0.08 s | 1.55% | 0.024 / 0.176 / 0.274 ms |
+| `arena` | 3.6 s | 1.09 s | 0.24 s | 0.12 s | 1.74% | 0.025 / 0.170 / 0.248 ms |
+| `dome` | 6.8 s | 1.44 s | 0.32 s | 0.16 s | 2.29% | 0.064 / 0.186 / 0.264 ms |
+| `outdoor` | 1.6 s | 0.99 s | 0.14 s | 0.10 s | 1.57% | 0.030 / 0.188 / 0.249 ms |
+
+物理計算はバックグラウンドスレッドで非同期に実行されるため、会場切替や移動中でも音声コールバックは途切れません。
+
+`livehall validate` では **46項目の物理・信号処理検証**（ISO 9613-2 空気吸収、ラインアレイの −3.10 dB/距離倍 の円筒波減衰、カーディオイド／エンドファイアサブの後方キャンセル、固有モード解と鏡像和の一致、拡散音場等化、分割畳み込みと直接畳み込みの一致、ルックアヘッドリミッタ精度など）を実行でき、さらに **210本のテスト**（`cargo test --workspace`、音声スレッドのメモリ確保 0 回検証を含む）を備えています。
+
+---
+
+## 制限事項
+
+- **会場形状は凸多面体まで**: バルコニーの下、柱の陰、曲面ドームの集音などは扱いません（どの席からもすべての音源が見通せます）。
+- **指向性はパラメトリックモデル**: 特定メーカーの実測 GLL/CLF データではなくクラス代表の解析モデルです。アレイプロセッシングは回路ごとのレベル・EQ 調整で、台ごとの FIR ビーム整形は行いません。
+- **DAW プラグイン本体は未同梱**: プラグインから呼び出すためのエンジン API・C ABI・雛形を提供しており、VST3/AU/CLAP バイナリ自体は含みません。
+- **後期残響は拡散音場扱い**: 初期反射には到来方向がありますが、後期残響は拡散音場として合成します。ステージモニター、観客の歓声、スピーカーの非線形歪みは含みません。
+- **固有モード解の適用範囲**: 開口のない直方体の小会場（`club`, `livehouse`, `jazz-club` など）の低域のみ対象です。スタンド付きの会場では低域も幾何音響で計算します。
+- **メモリ使用量**: リアルタイムインスタンスは 48 kHz で約 55〜240 MB（`max_ir_seconds` に依存）を使用します。`livehall render` は入力ファイル全体をメモリに読み込みます。
+
+---
+
+## ドキュメント
+
+- [`docs/PHYSICS.md`](docs/PHYSICS.md) — 音響方程式、鏡像法・レイトレーシング・モード解・DSP の詳細
+- [`docs/VENUES.md`](docs/VENUES.md) — 会場カタログ、材質データ、カスタム会場パック仕様
+- [`docs/RIGS.md`](docs/RIGS.md) — PA リグプリセット、スピーカーカタログ、カスタムリグ仕様
+- [`docs/PLUGIN.md`](docs/PLUGIN.md) — DAW プラグインへの組み込みガイド
+- [`docs/MUSIC.md`](docs/MUSIC.md) — 音圧・リミッタ設計・市販曲での測定結果
+- [`CHANGELOG.md`](CHANGELOG.md) — バージョンごとの詳細な変更履歴
+
+---
+
+## ライセンス
+
+[MIT License](LICENSE)
+
+依存 crate：`rustfft` / `realfft`（MIT/Apache-2.0）、`hound`（Apache-2.0）、`serde` / `serde_json`（MIT/Apache-2.0）。

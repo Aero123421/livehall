@@ -69,15 +69,9 @@ pub use params::{ParamCost, ParamId, ParamInfo, PARAMS};
 
 /// Version of this crate.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// Version of the format written by [`Controller::state_json`].
-///
-/// 1: livehall 0.2 and 0.3. 2: livehall 0.4 — the scene can hold rigs that
-/// older versions do not know (cabinet models, frontal systems, fills,
-/// flown subs, array processing) and would read as a plain left/right
-/// system; with the new number they refuse such a state instead. 3:
-/// livehall 0.5 — the venue has an occupancy, which 0.4 would drop without
-/// a word and render a full house. States of versions 1 and 2 are read as
-/// before.
+/// Version of the format written by [`Controller::state_json`]. A state is
+/// read by the format version that wrote it and by no other: nothing is
+/// carried over from one format to the next.
 pub const STATE_VERSION: u32 = 3;
 
 /// Engine settings.
@@ -668,8 +662,8 @@ impl Settings {
         serde_json::to_string_pretty(&state).expect("state serialises")
     }
 
-    /// Settings from a state written by [`Settings::state_json`] of this or
-    /// an older version, or from a plain scene (as written by
+    /// Settings from a state written by [`Settings::state_json`] of this
+    /// format version, or from a plain scene (as written by
     /// `Scene::to_json`). Fields that are missing take their defaults.
     pub fn from_state_json(json: &str) -> Result<Settings, EngineError> {
         let bad = |m: String| EngineError::Config(format!("state: {m}"));
@@ -682,9 +676,9 @@ impl Settings {
         if state.format != STATE_FORMAT {
             return Err(bad(format!("unknown format \"{}\"", state.format)));
         }
-        if state.version > STATE_VERSION {
+        if state.version != STATE_VERSION {
             return Err(bad(format!(
-                "written by a newer version (format {}, this is {STATE_VERSION})",
+                "written by another version (format {}, this is {STATE_VERSION})",
                 state.version
             )));
         }
@@ -867,8 +861,8 @@ impl Controller {
         self.settings().state_json()
     }
 
-    /// Restore a state written by [`Controller::state_json`] of this or an
-    /// older version, or a plain scene. On any error nothing is changed.
+    /// Restore a state written by [`Controller::state_json`] of this
+    /// format version, or a plain scene. On any error nothing is changed.
     pub fn set_state_json(&self, json: &str) -> Result<(), EngineError> {
         self.apply_settings(Settings::from_state_json(json)?)
     }

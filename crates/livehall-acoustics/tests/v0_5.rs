@@ -6,7 +6,7 @@ use livehall_acoustics::geometry::{MaterialSpec, Room};
 use livehall_acoustics::material::Material;
 use livehall_acoustics::metrics;
 use livehall_acoustics::simulate::{rendered_sub_level_db, tuned_rig};
-use livehall_acoustics::{Quality, ReceiverKind, Scene, Simulator, VenueLibrary, VenuePack};
+use livehall_acoustics::{ReceiverKind, Scene, Simulator, VenueLibrary, VenuePack};
 
 const FS: f64 = 48000.0;
 
@@ -186,9 +186,8 @@ fn a_pack_can_say_what_its_own_audience_leaves_behind() {
 
 #[test]
 fn a_pack_may_use_the_name_of_a_built_in_material() {
-    // The library grows. A pack written for an older version that calls its
-    // own material by a name the library has since taken must load, and
-    // must sound as its author wrote it.
+    // A pack that defines a material under the name of a built-in one gets
+    // its own: a pack sounds as its author wrote it.
     assert!(Material::named("carpet").is_some());
     let club = VenueLibrary::builtin().get("club").unwrap().to_json();
     let mut pack: serde_json::Value = serde_json::from_str(&club).unwrap();
@@ -210,52 +209,6 @@ fn a_pack_may_use_the_name_of_a_built_in_material() {
 // ---------------------------------------------------------------------------
 // venues
 // ---------------------------------------------------------------------------
-
-#[test]
-fn the_venues_of_0_4_are_kept_as_packs() {
-    for (file, id, crowd) in [
-        (
-            include_str!("../../../examples/venues-0.4/club-v04.json"),
-            "club",
-            "audience_standing",
-        ),
-        (
-            include_str!("../../../examples/venues-0.4/livehouse-v04.json"),
-            "livehouse",
-            "audience_standing",
-        ),
-        (
-            include_str!("../../../examples/venues-0.4/hall-v04.json"),
-            "hall",
-            "audience_standing",
-        ),
-        (
-            include_str!("../../../examples/venues-0.4/arena-v04.json"),
-            "arena",
-            "audience_standing",
-        ),
-    ] {
-        let old = VenuePack::from_json(file).unwrap();
-        assert_eq!(old.id, format!("{id}-v04"));
-        let now = VenueLibrary::builtin().get(id).unwrap().clone();
-        // The same room and the same PA; only what the surfaces are made
-        // of has changed.
-        assert_eq!(
-            (old.venue.width, old.venue.depth, old.venue.height),
-            (now.venue.width, now.venue.depth, now.venue.height)
-        );
-        assert_eq!(old.venue.audience, now.venue.audience);
-        assert_eq!(old.venue.foh, now.venue.foh);
-        assert_eq!(old.venue.cuts.len(), now.venue.cuts.len());
-        assert_eq!(old.rig, now.rig, "{id}");
-        assert_ne!(old.venue.surfaces, now.venue.surfaces, "{id}");
-        assert!(file.contains(crowd));
-        // They simulate.
-        let mut s = old.scene().unwrap();
-        s.quality = Quality::Draft;
-        assert!(Simulator::new(FS).simulate(&s).is_ok());
-    }
-}
 
 #[test]
 fn the_rebuilt_venues_lie_inside_what_was_measured_in_real_ones() {

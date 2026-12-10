@@ -439,8 +439,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("accepted: {json}"))
                 .to_string()
         };
-        // 0.4.0 read these three as "medium-line", unchanged, and as the
-        // default line element under the name "medum-line".
+        // A misspelt key or name is an error, not a silent default.
         let e = err(r#"{"cabinet": {"name": "medium-line", "coverge_deg": 60}}"#);
         assert!(
             e.contains("unknown key 'coverge_deg'") && e.contains("coverage_deg"),
@@ -462,7 +461,7 @@ mod tests {
         .unwrap();
         assert_eq!(h.cabinet.name, "my-box");
         assert_eq!(h.cabinet.kind, CabinetKind::Point);
-        // What 0.3.0 wrote (no name, five fields) is read as before.
+        // Without a name, the fields left out take the defaults.
         let h: Holder = serde_json::from_str(
             r#"{"cabinet": {"height": 0.35, "fill": 0.85, "coverage_deg": 100.0,
                 "cd_freq": 800.0, "hf_corner_hz": 18000.0}}"#,

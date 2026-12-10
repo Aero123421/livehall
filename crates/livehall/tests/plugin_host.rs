@@ -269,13 +269,13 @@ fn state_round_trip_old_scenes_and_future_versions() {
         "the bottom of the range mutes the bus"
     );
 
-    // A scene written by 0.2 (no bus levels) still loads, alone or in a state.
-    let mut old: serde_json::Value = serde_json::from_str(&a.scene().to_json()).unwrap();
-    let mix = old["mix"].as_object_mut().unwrap();
+    // A scene that leaves the bus levels out loads, alone or in a state.
+    let mut bare: serde_json::Value = serde_json::from_str(&a.scene().to_json()).unwrap();
+    let mix = bare["mix"].as_object_mut().unwrap();
     assert!(mix.remove("tops_db").is_some() && mix.remove("subs_db").is_some());
-    b.set_state_json(&old.to_string()).unwrap();
+    b.set_state_json(&bare.to_string()).unwrap();
     assert_eq!(b.scene().mix.subs_db, 0.0);
-    let wrapped = serde_json::json!({"format": "livehall-state", "version": 1, "scene": old});
+    let wrapped = serde_json::json!({"format": "livehall-state", "version": livehall::STATE_VERSION, "scene": bare});
     b.set_state_json(&wrapped.to_string()).unwrap();
     assert_eq!(
         b.param(ParamId::DryWet),
@@ -283,7 +283,7 @@ fn state_round_trip_old_scenes_and_future_versions() {
         "missing fields take their defaults"
     );
 
-    // States from the future, other formats and nonsense change nothing.
+    // States of another version, other formats and nonsense change nothing.
     let before = b.state_json();
     let mut future: serde_json::Value = serde_json::from_str(&state).unwrap();
     future["version"] = 999.into();

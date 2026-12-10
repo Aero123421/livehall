@@ -1,4 +1,4 @@
-//! Switching the PA rig of a running engine, and states of earlier versions.
+//! Switching the PA rig of a running engine, and the version of a state.
 
 use livehall::acoustics::geometry::CutSpec;
 use livehall::acoustics::rig::SubLayout;
@@ -114,38 +114,6 @@ fn settings_take_a_rig_without_an_engine() {
 }
 
 #[test]
-fn a_state_written_by_0_3_0_restores_completely() {
-    // Written by `Settings::state_json` of version 0.3.0: the dome with the
-    // output gain at −3 dB, the listener at the back of the floor, turned by
-    // 20°, and the subwoofer bus at −2 dB.
-    let json = include_str!("data/state-0.3.0-dome.json");
-    assert!(json.contains("\"written_by\": \"0.3.0\""));
-    let settings = Settings::from_state_json(json).unwrap();
-    assert_eq!(settings.param(ParamId::OutputGain), -3.0);
-    assert_eq!(settings.param(ParamId::ListenerY), 1.0);
-    assert_eq!(settings.param(ParamId::Yaw), 20.0);
-    assert_eq!(settings.param(ParamId::SubsLevel), -2.0);
-    // The scene is the dome of today with those parameters applied, and
-    // with the one thing the state carries that has changed since: the
-    // sub level of the tuning, +4 dB when it was written and +7 dB in the
-    // rigs of 0.5.1. A saved state keeps the level it was saved with.
-    let mut now = Settings::new(VenueLibrary::builtin().scene("dome").unwrap()).unwrap();
-    now.set_param(ParamId::OutputGain, -3.0).unwrap();
-    now.set_param(ParamId::ListenerY, 1.0).unwrap();
-    now.set_param(ParamId::Yaw, 20.0).unwrap();
-    now.set_param(ParamId::SubsLevel, -2.0).unwrap();
-    assert_eq!(settings.param(ParamId::SubTuning), 4.0);
-    assert_eq!(now.param(ParamId::SubTuning), 7.0);
-    assert_ne!(settings.scene(), now.scene());
-    now.set_param(ParamId::SubTuning, 4.0).unwrap();
-    assert_eq!(settings.scene(), now.scene());
-    // Written again it loads again, into the same settings.
-    let again = Settings::from_state_json(&settings.state_json()).unwrap();
-    assert_eq!(again.scene(), settings.scene());
-    assert_eq!(again.param(ParamId::ListenerY), 1.0);
-}
-
-#[test]
 fn a_rig_that_does_not_fit_leaves_everything_as_it_was() {
     // An arena whose floor rises towards the stage right in front of it:
     // there is no place for a sub line across the stage front. Its own
@@ -256,11 +224,7 @@ fn a_rig_is_only_installed_in_the_venue_it_was_designed_for() {
 }
 
 #[test]
-fn states_carry_a_version_that_older_releases_refuse() {
-    // 0.3.0 reads format 1 and would take a frontal system of 0.4 for a
-    // left/right pair; 0.4 reads format 2 and would take a half-empty venue
-    // of 0.5 for a full one. With the next number each of them says
-    // "written by a newer version" instead.
+fn a_state_is_read_by_the_format_version_that_wrote_it() {
     assert_eq!(STATE_VERSION, 3);
     let mut scene = hall();
     scene.venue.occupancy = 0.5;
@@ -273,16 +237,13 @@ fn states_carry_a_version_that_older_releases_refuse() {
     assert_eq!(value["version"], 3);
     assert_eq!(value["scene"]["rig"]["main"]["hangs"], 5);
     assert_eq!(value["scene"]["venue"]["occupancy"], 0.5);
-    // What the two older formats hold is read as before.
-    for older in [1, 2] {
-        let old = state.replacen("\"version\": 3", &format!("\"version\": {older}"), 1);
-        assert_ne!(old, state);
-        let back = Settings::from_state_json(&old).unwrap();
-        assert_eq!(back.scene().venue.occupancy, 0.5);
+    let back = Settings::from_state_json(&state).unwrap();
+    assert_eq!(back.scene(), settings.scene());
+    // Any other number, lower or higher, is refused and says so.
+    for other in [1, 2, 4] {
+        let foreign = state.replacen("\"version\": 3", &format!("\"version\": {other}"), 1);
+        assert_ne!(foreign, state);
+        let e = Settings::from_state_json(&foreign).unwrap_err();
+        assert!(e.to_string().contains("another version"), "{e}");
     }
-    // This release refuses what is newer than itself in the same way.
-    let newer = state.replacen("\"version\": 3", "\"version\": 4", 1);
-    assert_ne!(newer, state);
-    let e = Settings::from_state_json(&newer).unwrap_err();
-    assert!(e.to_string().contains("newer version"), "{e}");
 }

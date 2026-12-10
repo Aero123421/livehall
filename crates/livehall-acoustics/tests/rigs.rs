@@ -71,52 +71,6 @@ fn front_fills() -> FrontFillSpec {
     }
 }
 
-// ---------------------------------------------------------------------------
-// compatibility
-// ---------------------------------------------------------------------------
-
-#[test]
-fn scenes_written_by_0_3_0_load_unchanged() {
-    // Written by `livehall scene` of version 0.3.0.
-    for (json, id, seat) in [
-        (include_str!("data/scene-0.3.0-arena.json"), "arena", "foh"),
-        (
-            include_str!("data/scene-0.3.0-stadium.json"),
-            "stadium",
-            "back",
-        ),
-    ] {
-        let old = Scene::from_json(json).expect("a 0.3.0 scene loads");
-        // The stadium is the venue it was. The arena was rebuilt for 0.5
-        // (materials only); the scene of 0.3.0 is the arena of the pack
-        // that keeps the old one. One thing differs in both: the sub
-        // level of the rig, +4 dB in the scenes, which say so, and +7 dB
-        // in every built-in rig since 0.5.1.
-        let mut now = if id == "arena" {
-            VenuePack::from_json(include_str!("../../../examples/venues-0.4/arena-v04.json"))
-                .unwrap()
-                .scene()
-                .unwrap()
-        } else {
-            VenueLibrary::builtin().scene(id).unwrap()
-        };
-        now.listener.position = livehall_acoustics::presets::seat_position(&now, seat).unwrap();
-        assert_eq!(old.rig.tuning.sub_level_db, 4.0, "{id}");
-        assert_eq!(now.rig.tuning.sub_level_db, 7.0, "{id}");
-        assert_ne!(old, now, "{id}");
-        now.rig.tuning.sub_level_db = 4.0;
-        assert_eq!(old, now, "{id}");
-        // The new parts of a rig are absent, the new cabinet fields at their
-        // old behaviour.
-        assert_eq!(old.rig.main.hangs, 2);
-        assert!(old.rig.main.downfill.is_none() && old.rig.front_fills.is_none());
-        assert!(old.rig.far_side.is_none() && old.rig.flown_subs.is_none());
-        assert!(old.rig.tuning.processing.is_none());
-        assert_eq!(old.rig.main.cabinet.lf_cardioid, 0.25);
-        assert_eq!(old.rig.main.cabinet.lf_corner_hz, 0.0);
-    }
-}
-
 #[test]
 fn a_rig_without_the_new_parts_serialises_as_before() {
     // No new key appears in a rig that does not use the new parts, apart

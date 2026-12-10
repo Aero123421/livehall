@@ -346,7 +346,7 @@ pub fn field(
     };
     let threads = threads.clamp(1, bins.max(1));
     let chunk = bins.div_ceil(threads);
-    let parts: Vec<Vec<[[Complex64; 4]; 2]>> = std::thread::scope(|sc| {
+    let parts: Vec<Vec<[[Complex64; 4]; 2]>> = crate::par::scope(|sc| {
         let handles: Vec<_> = (0..threads)
             .map(|t| {
                 let (k0, k1) = ((t * chunk).min(bins), ((t + 1) * chunk).min(bins));

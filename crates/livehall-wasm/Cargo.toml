@@ -1,0 +1,18 @@
+[package]
+name = "livehall-wasm"
+description = "The livehall venue simulation as a WebAssembly module (used by the browser extension)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+name = "livehall_wasm"
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+livehall-acoustics.workspace = true
+realfft.workspace = true
+serde_json.workspace = true

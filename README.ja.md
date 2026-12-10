@@ -182,6 +182,21 @@ $B scene --preset arena > my_scene.json
 
 ---
 
+## ブラウザ拡張機能（Chrome / Edge）
+
+`browser-extension/` は、そのまま読み込める拡張機能です。ブラウザのタブの音（動画、配信、音楽プレーヤー）を会場を通して鳴らします。17会場、席、18種類のスピーカー構成、ヘッドホンかスピーカーかを選べて、加わる遅延をミリ秒で確認できます。計算しているのはエンジンそのもの（WebAssembly にビルドしたもの）です。
+
+```bash
+# 拡張機能のフォルダだけを取得
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Aero123421/livehall.git
+cd livehall
+git sparse-checkout set browser-extension
+```
+
+そのあと `chrome://extensions` を開き、**デベロッパー モード**をオンにして、**パッケージ化されていない拡張機能を読み込む**から `livehall/browser-extension` を選びます。詳しい使い方と、確かめたこと・確かめていないことは [`browser-extension/README.ja.md`](browser-extension/README.ja.md) にあります。
+
+---
+
 ## ライブラリとしての使い方
 
 ### Rust
@@ -268,6 +283,7 @@ set_scene / set_listener  ──▶  ① 機材ステージ（会場・機材変
 | `livehall` | リアルタイムエンジン本体（`Controller` + `Processor`）、パラメータ管理、JSON 状態保存 |
 | `livehall-ffi` | C99 ABI（`include/livehall.h`）。C / C++ / Python などから利用可能 |
 | `livehall-cli` | コマンドラインツール `livehall` |
+| `livehall-wasm` | シミュレーションを WebAssembly にしたもの（JSON で要求を受ける。ブラウザ拡張機能が使う） |
 
 ---
 
@@ -313,7 +329,7 @@ FOH・無指向マイクでのシミュレーション音響値（5シード平�
 
 数値は2回測って小さいほうです。このVMは他の処理と共有されていて、同じ測定でも回によって数十%変わります（上の会場の音声CPUは、1コアの 1.3〜2.5% の間で動きました）。物理計算はバックグラウンドスレッドで非同期に実行されるため、会場切替や移動中でも音声コールバックは途切れません。
 
-`livehall validate` では **46項目の物理・信号処理検証**（ISO 9613-2 空気吸収、ラインアレイの −3.10 dB/距離倍 の円筒波減衰、カーディオイド／エンドファイアサブの後方キャンセル、固有モード解と鏡像和の一致、拡散音場等化、分割畳み込みと直接畳み込みの一致、ルックアヘッドリミッタ精度など）を実行でき、さらに **211本のテスト**（`cargo test --workspace`、音声スレッドのメモリ確保 0 回検証を含む）を備えています。
+`livehall validate` では **46項目の物理・信号処理検証**（ISO 9613-2 空気吸収、ラインアレイの −3.10 dB/距離倍 の円筒波減衰、カーディオイド／エンドファイアサブの後方キャンセル、固有モード解と鏡像和の一致、拡散音場等化、分割畳み込みと直接畳み込みの一致、ルックアヘッドリミッタ精度など）を実行でき、さらに **218本のテスト**（`cargo test --workspace`、音声スレッドのメモリ確保 0 回検証を含む）を備えています。
 
 ---
 

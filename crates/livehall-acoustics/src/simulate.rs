@@ -31,6 +31,7 @@ use crate::ism::{self, ImagePath};
 use crate::late::{self, LateInput};
 use crate::math::{Complex64, Vec3};
 use crate::modal::{self, bin_frequency, ModalField, ModalRoom, SourceClass};
+use crate::par::Instant;
 use crate::raytrace::{self, Balloon, Histogram, OctaveMaterials, TraceParams};
 use crate::receiver::{Diffuse, Frame, ReceiverKind, ReceiverModel};
 use crate::rig::{analysis_window, resolve_rig, ArrayKind, Element, ResolvedRig};
@@ -42,7 +43,6 @@ use std::collections::HashMap;
 use std::f64::consts::PI;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
-use std::time::Instant;
 
 /// What feeds the PA.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
@@ -954,7 +954,7 @@ fn build_rig_stage(scene: &Scene, fs: f64, key: u64) -> Result<RigStage, SceneEr
     let workers = threads();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut balloons: Vec<Option<(Vec3, Balloon)>> = (0..na).map(|_| None).collect();
-    let (results, bs) = std::thread::scope(|sc| {
+    let (results, bs) = crate::par::scope(|sc| {
         let handles: Vec<_> = (0..workers.min(na))
             .map(|_| {
                 let next = &next;
@@ -1519,7 +1519,7 @@ fn build_geo_stage_with(
     let nc = rs.clusters.len();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut hists: Vec<Option<Histogram>> = (0..nc).map(|_| None).collect();
-    let traced: Vec<(usize, Histogram)> = std::thread::scope(|sc| {
+    let traced: Vec<(usize, Histogram)> = crate::par::scope(|sc| {
         let handles: Vec<_> = (0..threads().min(nc))
             .map(|_| {
                 let next = &next;
@@ -1943,7 +1943,7 @@ fn synthesize_parts(
     let workers = threads().min(groups.len()).max(1);
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut slots: Vec<Option<[Vec<f64>; 2]>> = (0..groups.len()).map(|_| None).collect();
-    std::thread::scope(|sc| {
+    crate::par::scope(|sc| {
         let handles: Vec<_> = (0..workers)
             .map(|_| {
                 let (early_one, next, groups) = (&early_one, &next, &groups);

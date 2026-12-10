@@ -182,6 +182,21 @@ Pre-rendered headphone demos are included in [`demo/audio/`](demo/audio/) (gener
 
 ---
 
+## Browser Extension (Chrome / Edge)
+
+`browser-extension/` is a ready-to-load extension that plays the sound of a browser tab (a video, a stream, a music player) through a venue: pick one of the 17 venues, a seat, one of 18 PA systems and headphones or speakers, and read the added delay in milliseconds. The simulation is the engine itself, compiled to WebAssembly.
+
+```bash
+# Get only the extension folder
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Aero123421/livehall.git
+cd livehall
+git sparse-checkout set browser-extension
+```
+
+Then open `chrome://extensions`, switch on **Developer mode**, choose **Load unpacked** and select `livehall/browser-extension`. Details, what has been tested and what has not: [`browser-extension/README.md`](browser-extension/README.md).
+
+---
+
 ## Library Usage
 
 ### Rust
@@ -268,6 +283,7 @@ set_scene / set_listener  ──▶  1. Rig & Venue Stage (on venue/rig change) 
 | `livehall` | High-level real-time engine (`Controller` + `Processor`), parameter system, and JSON state persistence |
 | `livehall-ffi` | C99 ABI (`include/livehall.h`) for C, C++, Python, and other host languages |
 | `livehall-cli` | `livehall` command-line interface |
+| `livehall-wasm` | The simulation as a WebAssembly module with a JSON request interface (runs the browser extension) |
 
 ---
 
@@ -313,7 +329,7 @@ Measured on a 2-vCPU cloud VM at **48 kHz, 128-sample blocks** (2.667 ms budget 
 
 Each value is the smaller of two runs. The VM is shared with other workloads, so the same measurement moves by tens of percent from one session to the next: the audio CPU of these venues has read between 1.3% and 2.5% of one core. Physics recomputation runs asynchronously on a worker thread and never stalls audio callbacks.
 
-`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **211 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
+`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **218 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
 
 ---
 

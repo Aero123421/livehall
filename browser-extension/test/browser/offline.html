@@ -1,0 +1,104 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>livehall: the audio path, rendered offline</title>
+<script type="module">
+  // Renders a test signal through audio.js in an OfflineAudioContext and
+  // compares the result with the impulse responses of the engine.
+  // Driven by test/browser/run.py.
+  import { VenueAudio } from "../../audio.js";
+  import { normalize, irRequest, wetGainDb } from "../../settings.js";
+  import { loadEngine } from "../../engine/wasm.js";
+  import { LOOKAHEAD } from "../../engine/limiter-core.js";
+
+  const FS = 48000;
+  const SECONDS = 4;
+  const AT = FS / 2; // the test signal starts here
+  const AMPLITUDE = 0.05;
+
+  function noise(buffer, gain) {
+    let s = 1;
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buffer.getChannelData(ch);
+      for (let i = AT; i < d.length; i++) {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        d[i] = gain * (s / 2147483648 - 1);
+      }
+    }
+  }
+
+  window.run = async (stored, kind) => {
+    const ctx = new OfflineAudioContext(2, FS * SECONDS, FS);
+    const settings = normalize(stored);
+    const audio = new VenueAudio(null, settings, { context: ctx });
+    await audio.start();
+    while (!audio.current) {
+      if (audio.error) throw new Error(audio.error);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    const source = ctx.createBuffer(2, FS * SECONDS, FS);
+    if (kind === "impulse-left") source.getChannelData(0)[AT] = AMPLITUDE;
+    if (kind === "impulse-right") source.getChannelData(1)[AT] = AMPLITUDE;
+    if (kind === "loud-noise") noise(source, 3);
+    if (kind === "compare") {
+      noise(source, 0.3);
+      audio.setBypass(true);
+    }
+    const node = ctx.createBufferSource();
+    node.buffer = source;
+    node.connect(audio.input);
+    node.start();
+    const out = await ctx.startRendering();
+    const L = out.getChannelData(0);
+    const R = out.getChannelData(1);
+
+    const engine = await loadEngine(
+      await (await fetch(new URL("../../engine/livehall.wasm", import.meta.url))).arrayBuffer(),
+    );
+    const ir = engine.call(irRequest(settings, FS));
+    const gain = AMPLITUDE * Math.pow(10, wetGainDb(settings, ir.reply.level_db) / 20);
+    const result = { computeMs: audio.lastComputeMs, lookahead: LOOKAHEAD, levelDb: ir.reply.level_db };
+    result.peak = 0;
+    for (let i = 0; i < L.length; i++) result.peak = Math.max(result.peak, Math.abs(L[i]), Math.abs(R[i]));
+
+    if (kind.startsWith("impulse")) {
+      // Left input: responses 0 (to the left ear) and 1 (to the right); right input: 2 and 3.
+      const first = kind === "impulse-left" ? 0 : 2;
+      const expected = (ch, i) => gain * ir.audio[(first + ch) * ir.frames + i];
+      const errorAt = (delay, frames) => {
+        let error = 0;
+        let reference = 0;
+        for (let i = 0; i < frames; i++) {
+          const l = expected(0, i);
+          const r = expected(1, i);
+          error += (L[AT + delay + i] - l) ** 2 + (R[AT + delay + i] - r) ** 2;
+          reference += l * l + r * r;
+        }
+        return 10 * Math.log10(error / reference);
+      };
+      let best = { delay: -1, db: Infinity };
+      for (let delay = 0; delay <= 512; delay++) {
+        const db = errorAt(delay, 20000);
+        if (db < best.db) best = { delay, db };
+      }
+      result.delay = best.delay;
+      result.errorDb = errorAt(best.delay, Math.min(ir.frames, L.length - AT - best.delay));
+      result.before = 0;
+      for (let i = 0; i < AT + best.delay - 1; i++) {
+        result.before = Math.max(result.before, Math.abs(L[i]), Math.abs(R[i]));
+      }
+    }
+    if (kind === "compare") {
+      // After the fade to the original: the input, delayed by the limiter.
+      result.worst = 0;
+      for (let i = AT + LOOKAHEAD + FS; i < L.length; i++) {
+        result.worst = Math.max(
+          result.worst,
+          Math.abs(L[i] - source.getChannelData(0)[i - LOOKAHEAD]),
+          Math.abs(R[i] - source.getChannelData(1)[i - LOOKAHEAD]),
+        );
+      }
+    }
+    return result;
+  };
+  window.ready = true;
+</script>

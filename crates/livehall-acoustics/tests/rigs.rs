@@ -89,7 +89,9 @@ fn scenes_written_by_0_3_0_load_unchanged() {
         let old = Scene::from_json(json).expect("a 0.3.0 scene loads");
         // The stadium is the venue it was. The arena was rebuilt for 0.5
         // (materials only); the scene of 0.3.0 is the arena of the pack
-        // that keeps the old one.
+        // that keeps the old one. One thing differs in both: the sub
+        // level of the rig, +4 dB in the scenes, which say so, and +7 dB
+        // in every built-in rig since 0.5.1.
         let mut now = if id == "arena" {
             VenuePack::from_json(include_str!("../../../examples/venues-0.4/arena-v04.json"))
                 .unwrap()
@@ -99,6 +101,10 @@ fn scenes_written_by_0_3_0_load_unchanged() {
             VenueLibrary::builtin().scene(id).unwrap()
         };
         now.listener.position = livehall_acoustics::presets::seat_position(&now, seat).unwrap();
+        assert_eq!(old.rig.tuning.sub_level_db, 4.0, "{id}");
+        assert_eq!(now.rig.tuning.sub_level_db, 7.0, "{id}");
+        assert_ne!(old, now, "{id}");
+        now.rig.tuning.sub_level_db = 4.0;
         assert_eq!(old, now, "{id}");
         // The new parts of a rig are absent, the new cabinet fields at their
         // old behaviour.

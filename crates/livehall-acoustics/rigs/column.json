@@ -14,7 +14,7 @@
     },
     "tuning": {
       "crossover_hz": 150,
-      "sub_level_db": 2
+      "sub_level_db": 5
     }
   }
 }

@@ -187,7 +187,6 @@ fn club() -> (Venue, Rig) {
         },
         tuning: SystemTuning {
             crossover_hz: 100.0,
-            sub_level_db: 4.0,
             ..SystemTuning::default()
         },
     };

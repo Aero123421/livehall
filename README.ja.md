@@ -80,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh
 irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 ```
 
-*（任意オプション：`LIVEHALL_VERSION=v0.5.0`、`LIVEHALL_INSTALL_DIR=/path/to/bin`）*
+*（任意オプション：`LIVEHALL_VERSION=v0.5.1`、`LIVEHALL_INSTALL_DIR=/path/to/bin`）*
 
 ### ビルド済みバイナリ（CLI・C/C++ ライブラリ）
 
@@ -88,6 +88,8 @@ irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 
 - **CLI（`livehall`）**: macOS（Apple Silicon / Intel）、Linux（x86_64 / ARM64）、Windows（x86_64）
 - **C / C++ ライブラリ（`liblivehall_c`）**: 共有・静的ライブラリ ＋ `include/livehall.h`（macOS / Linux / Windows）
+
+Linux 版は **glibc 2.28 以降**で動きます（RHEL / AlmaLinux 8、Debian 10、Ubuntu 20.04 以降）。v0.5.1 から、`manylinux_2_28` のイメージの中でビルドし、できたアーカイブを素の AlmaLinux 8 で起動してレンダリングできることを確かめてから公開しています。v0.5.0 の x86_64 Linux 版は glibc 2.43 を要求し、Debian 13 や Ubuntu 24.04 などでは起動しません（[Issue #1](https://github.com/Aero123421/livehall/issues/1)）。v0.5.1 以降を使ってください。それより古い環境や musl libc では、ソースからビルドしてください。
 
 ### ソースからビルド（Rust 1.77 以降）
 
@@ -105,7 +107,7 @@ Rust ライブラリとして使う場合は `Cargo.toml` に以下を追加し�
 
 ```toml
 [dependencies]
-livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.0" }
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.1" }
 ```
 
 ### CLI の基本操作
@@ -126,6 +128,9 @@ $B render song.wav out.wav --preset arena --seat front --limit-top 3
 
 # 客を入れる前の空の会場を再現（--occupancy 0.0〜1.0）
 $B render dry.wav out.wav --preset warehouse --occupancy 0
+
+# PAの低音の量を変える：既定ではサブを中高域より 7 dB 大きく調整（--sub-db 4 が v0.5.0 の量）
+$B render dry.wav out.wav --preset club --sub-db 4
 
 # ドームの最前列から最後方へ歩きながらレンダリング
 $B walk dry.wav walk.wav --preset dome --from front --to back
@@ -166,7 +171,7 @@ $B scene --preset arena > my_scene.json
 |---|---|
 | `01_club_foh.wav` / `02_club_foh_geometric_bass.wav` | クラブ FOH：固有モード解の低域（70 Hz 以下）vs 幾何音響のみの低域 |
 | `03_hall_foh.wav` / `04_arena_foh.wav` / `06_dome_foh.wav` / `09_outdoor_foh.wav` | 主要な会場の FOH 聴き比べ |
-| `07_dome_rear_floor_with_delay_towers.wav` / `08_…without_delay_towers.wav` | ドーム後方平土間（`x=18 m, y=128 m`）でのディレイタワーあり／なし（レベル +2〜5 dB、C80 +0.6〜2.3 dB） |
+| `07_dome_rear_floor_with_delay_towers.wav` / `08_…without_delay_towers.wav` | ドーム後方平土間（`x=18 m, y=128 m`）でのディレイタワーあり／なし（レベル +2〜6 dB、C80 +0.6〜2.3 dB） |
 | `10_arena_walk_front_to_back.wav` | アリーナの最前列から最後方へ歩きながらリアルタイムに IR を差し替え |
 | `11_hall_foh_speakers_ortf.wav` | スピーカー再生向けの ORTF ステレオマイク受音（ホール FOH） |
 | `12_club_front_head_turned_left.wav` | クラブ最前列で顔を左へ 60° 向けた状態 |
@@ -273,22 +278,22 @@ FOH・無指向マイクでのシミュレーション音響値（5シード平�
 | 会場 | 規模・形状 | 容積 | T30 (500 Hz–1 kHz) 空 → 満員 | T30 (125 Hz, 満員) | C80 (1 kHz, 満員) |
 |---|---|---:|---:|---:|---:|
 | `jazz-club` | 約80席・9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 18.6 dB |
-| `livehouse` | 約150人・8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.45 s | 20.7 dB |
-| `club` | 約350人・14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.77 s | 17.9 dB |
-| `theater` | 約1,200席・26×36×16 m（後方傾斜） | 14,430 m³ | 1.40 → 1.31 s | 1.93 s | 7.2 dB |
-| `hall` | 約2,000人・30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.53 s | 14.1 dB |
-| `concert-hall` | 約1,700席・22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.17 s | 8.5 dB |
-| `church` | 約400人・16×44×18 m（切妻木造屋根） | 10,560 m³ | 6.87 → 2.86 s | 3.84 s | −0.9 dB |
-| `gym` | 約1,000人・30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.26 s | 10.1 dB |
-| `warehouse` | 約2,000人・24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.41 s | 9.6 dB |
+| `livehouse` | 約150人・8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.46 s | 20.7 dB |
+| `club` | 約350人・14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.80 s | 17.9 dB |
+| `theater` | 約1,200席・26×36×16 m（後方傾斜） | 14,430 m³ | 1.40 → 1.31 s | 1.96 s | 7.2 dB |
+| `hall` | 約2,000人・30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.59 s | 14.1 dB |
+| `concert-hall` | 約1,700席・22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.27 s | 8.5 dB |
+| `church` | 約400人・16×44×18 m（切妻木造屋根） | 10,560 m³ | 6.87 → 2.86 s | 3.93 s | −0.9 dB |
+| `gym` | 約1,000人・30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.30 s | 10.1 dB |
+| `warehouse` | 約2,000人・24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.42 s | 9.6 dB |
 | `tent` | 約8,000人・50×80 m（棟高 14 m） | 42,000 m³ | 2.00 → 1.72 s | 1.77 s | 10.2 dB |
-| `octagon` | 約12,000人・差し渡し 80 m（3面スタンド＋四角錐屋根） | 110,098 m³ | 2.05 → 1.41 s | 2.49 s | 10.6 dB |
-| `arena` | 約15,000人・70×100×28 m（3面スタンド＋2面屋根） | 159,250 m³ | 2.34 → 1.64 s | 2.77 s | 14.0 dB |
-| `expo` | 約12,000人・70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.23 s | 4.5 dB |
-| `dome` | 約45,000人・180×180×40 m（3面スタンド＋4面屋根） | 910,800 m³ | 3.84 → 3.69 s | 4.33 s | 8.4 dB |
+| `octagon` | 約12,000人・差し渡し 80 m（3面スタンド＋四角錐屋根） | 110,098 m³ | 2.05 → 1.41 s | 2.65 s | 10.6 dB |
+| `arena` | 約15,000人・70×100×28 m（3面スタンド＋2面屋根） | 159,250 m³ | 2.34 → 1.64 s | 2.89 s | 14.0 dB |
+| `expo` | 約12,000人・70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.38 s | 4.5 dB |
+| `dome` | 約45,000人・180×180×40 m（3面スタンド＋4面屋根） | 910,800 m³ | 3.84 → 3.69 s | 4.35 s | 8.4 dB |
 | `amphitheatre` | 約3,000席・ステージに木のシェル、平らな床と後方のコンクリート傾斜にベンチ | 屋外 | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
-| `stadium` | 約60,000人・150×200 m（3面スタンド） | 屋外 | 2.45 → 2.57 s* | 2.21 s | 14.3 dB |
-| `outdoor` | 屋根付きステージ＋芝生 | 屋外 | 0.82 → 0.82 s* | 1.09 s | 21.7 dB |
+| `stadium` | 約60,000人・150×200 m（3面スタンド） | 屋外 | 2.45 → 2.57 s* | 2.22 s | 14.3 dB |
+| `outdoor` | 屋根付きステージ＋芝生 | 屋外 | 0.82 → 0.82 s* | 1.10 s | 21.7 dB |
 
 *\*屋根のない会場の T30 は拡散残響ではなく遠方からの弱い反射の減衰時間です（1 kHz EDT：野外 0.04 秒、野外音楽堂 0.06 秒、スタジアム 0.13 秒）。*
 
@@ -321,7 +326,7 @@ FOH・無指向マイクでのシミュレーション音響値（5シード平�
 - **固有モード解の適用範囲**: 開口のない直方体の小会場（`club`, `livehouse`, `jazz-club` など）の低域のみ対象です。スタンド付きの会場では低域も幾何音響で計算します。
 - **メモリ使用量**: リアルタイムインスタンスは 48 kHz で約 55〜240 MB（`max_ir_seconds` に依存）を使用します。`livehall render` は入力ファイル全体をメモリに読み込みます。
 - **会場は類型で、実在の建物の再現ではありません**: 材質の数値は、代表的な値か、公開されている吸音率の表の値（v0.5 で加えた16種）で、どれかの建物を測ったものではありません。v0.5 では `club`・`livehouse`・`hall`・`arena` の空の状態の残響を実在の会場の調査と比べ、測定された範囲のどこに入るかを確かめました（[`docs/VENUES.md`](docs/VENUES.md)）。
-- **確かめたのは測定で、聴いて評価したものではありません**: 検証スイートは、理論解・規格値・別解法との照合です。実際の曲での確認も、レベル・帯域バランス・低音の残り方・リミッタの働きを数値で比べたものです。v0.5.0 は公開前の独立レビューを受けていません（v0.3.0〜v0.4.2 は受けています）。
+- **確かめたのは測定で、聴取テストはしていません**: 検証スイートは、理論解・規格値・別解法との照合です。実際の曲での確認も、レベル・帯域バランス・低音の残り方・リミッタの働きを数値で比べたものです。聴き比べは、作者自身によるものが1回あるだけで、v0.5.1 の既定のサブのレベルはそれで決めました。v0.5.0 と v0.5.1 は公開前の独立レビューを受けていません（v0.3.0〜v0.4.2 は受けています）。
 
 ---
 

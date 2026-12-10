@@ -80,7 +80,7 @@ curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh
 irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 ```
 
-*(Optional env vars: `LIVEHALL_VERSION=v0.5.0`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
+*(Optional env vars: `LIVEHALL_VERSION=v0.5.1`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
 
 ### Pre-built Binaries (CLI & C/C++ Library)
 
@@ -88,6 +88,8 @@ Manual downloads for all platforms are also on [GitHub Releases](https://github.
 
 - **CLI (`livehall`)**: macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), Windows (x86_64)
 - **C / C++ Library (`liblivehall_c`)**: shared & static libraries + `include/livehall.h` for macOS, Linux, and Windows
+
+The Linux binaries need **glibc 2.28 or newer** (RHEL / AlmaLinux 8, Debian 10, Ubuntu 20.04 and later). Since v0.5.1 they are built inside the `manylinux_2_28` image, and a release is published only after its archives have started and rendered on a plain AlmaLinux 8. The x86_64 Linux binary of v0.5.0 asks for glibc 2.43 and does not start on, for example, Debian 13 or Ubuntu 24.04 ([issue #1](https://github.com/Aero123421/livehall/issues/1)): use v0.5.1 or later. On older systems, or with musl libc, build from source.
 
 ### From Source (Rust 1.77+)
 
@@ -105,7 +107,7 @@ Or add as a Rust library dependency in `Cargo.toml`:
 
 ```toml
 [dependencies]
-livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.0" }
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.1" }
 ```
 
 ### CLI Quick Start
@@ -126,6 +128,9 @@ $B render song.wav out.wav --preset arena --seat front --limit-top 3
 
 # Compare an empty venue vs. a full crowd (--occupancy 0.0 to 1.0)
 $B render dry.wav out.wav --preset warehouse --occupancy 0
+
+# Less or more bass from the PA: the subs are tuned 7 dB above the tops (--sub-db 4 is the level of v0.5.0)
+$B render dry.wav out.wav --preset club --sub-db 4
 
 # Walk smoothly from the front row to the back of a dome
 $B walk dry.wav walk.wav --preset dome --from front --to back
@@ -166,7 +171,7 @@ Pre-rendered headphone demos are included in [`demo/audio/`](demo/audio/) (gener
 |---|---|
 | `01_club_foh.wav` / `02_club_foh_geometric_bass.wav` | Club FOH: modal wave bass (< 70 Hz) vs. geometric-only bass |
 | `03_hall_foh.wav` / `04_arena_foh.wav` / `06_dome_foh.wav` / `09_outdoor_foh.wav` | FOH perspective across major venue types |
-| `07_dome_rear_floor_with_delay_towers.wav` / `08_…without_delay_towers.wav` | Dome rear floor (`x=18 m, y=128 m`) with vs. without delay towers (+2–5 dB level, +0.6–2.3 dB C80) |
+| `07_dome_rear_floor_with_delay_towers.wav` / `08_…without_delay_towers.wav` | Dome rear floor (`x=18 m, y=128 m`) with vs. without delay towers (+2–6 dB level, +0.6–2.3 dB C80) |
 | `10_arena_walk_front_to_back.wav` | Real-time walk from the front row to the back of the arena |
 | `11_hall_foh_speakers_ortf.wav` | Hall FOH captured with a virtual ORTF stereo microphone pair (for speaker playback) |
 | `12_club_front_head_turned_left.wav` | Club front row with listener head turned 60° left |
@@ -273,22 +278,22 @@ Acoustic measurements at FOH (omnidirectional mic, simulated average over 5 seed
 | Venue | Capacity / Geometry | Volume | T30 (500 Hz–1 kHz) Empty → Full | T30 (125 Hz, Full) | C80 (1 kHz, Full) |
 |---|---|---:|---:|---:|---:|
 | `jazz-club` | ~80 seated · 9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 18.6 dB |
-| `livehouse` | ~150 · 8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.45 s | 20.7 dB |
-| `club` | ~350 · 14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.77 s | 17.9 dB |
-| `theater` | ~1,200 · 26×36×16 m, raked rear | 14,430 m³ | 1.40 → 1.31 s | 1.93 s | 7.2 dB |
-| `hall` | ~2,000 · 30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.53 s | 14.1 dB |
-| `concert-hall` | ~1,700 · 22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.17 s | 8.5 dB |
-| `church` | ~400 · 16×44×18 m, timber gable roof | 10,560 m³ | 6.87 → 2.86 s | 3.84 s | −0.9 dB |
-| `gym` | ~1,000 · 30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.26 s | 10.1 dB |
-| `warehouse` | ~2,000 · 24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.41 s | 9.6 dB |
+| `livehouse` | ~150 · 8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.46 s | 20.7 dB |
+| `club` | ~350 · 14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.80 s | 17.9 dB |
+| `theater` | ~1,200 · 26×36×16 m, raked rear | 14,430 m³ | 1.40 → 1.31 s | 1.96 s | 7.2 dB |
+| `hall` | ~2,000 · 30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.59 s | 14.1 dB |
+| `concert-hall` | ~1,700 · 22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.27 s | 8.5 dB |
+| `church` | ~400 · 16×44×18 m, timber gable roof | 10,560 m³ | 6.87 → 2.86 s | 3.93 s | −0.9 dB |
+| `gym` | ~1,000 · 30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.30 s | 10.1 dB |
+| `warehouse` | ~2,000 · 24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.42 s | 9.6 dB |
 | `tent` | ~8,000 · 50×80 m, 14 m ridge | 42,000 m³ | 2.00 → 1.72 s | 1.77 s | 10.2 dB |
-| `octagon` | ~12,000 · 80 m span, 3 stands + pyramid roof | 110,098 m³ | 2.05 → 1.41 s | 2.49 s | 10.6 dB |
-| `arena` | ~15,000 · 70×100×28 m, 3 stands + 2-plane roof | 159,250 m³ | 2.34 → 1.64 s | 2.77 s | 14.0 dB |
-| `expo` | ~12,000 · 70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.23 s | 4.5 dB |
-| `dome` | ~45,000 · 180×180×40 m, 3 stands + 4-plane roof | 910,800 m³ | 3.84 → 3.69 s | 4.33 s | 8.4 dB |
+| `octagon` | ~12,000 · 80 m span, 3 stands + pyramid roof | 110,098 m³ | 2.05 → 1.41 s | 2.65 s | 10.6 dB |
+| `arena` | ~15,000 · 70×100×28 m, 3 stands + 2-plane roof | 159,250 m³ | 2.34 → 1.64 s | 2.89 s | 14.0 dB |
+| `expo` | ~12,000 · 70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.38 s | 4.5 dB |
+| `dome` | ~45,000 · 180×180×40 m, 3 stands + 4-plane roof | 910,800 m³ | 3.84 → 3.69 s | 4.35 s | 8.4 dB |
 | `amphitheatre` | ~3,000 · timber stage shell, benches on a flat floor + concrete rake | Open | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
-| `stadium` | ~60,000 · 150×200 m, 3 stands | Open | 2.45 → 2.57 s* | 2.21 s | 14.3 dB |
-| `outdoor` | Roofed stage + open lawn | Open | 0.82 → 0.82 s* | 1.09 s | 21.7 dB |
+| `stadium` | ~60,000 · 150×200 m, 3 stands | Open | 2.45 → 2.57 s* | 2.22 s | 14.3 dB |
+| `outdoor` | Roofed stage + open lawn | Open | 0.82 → 0.82 s* | 1.10 s | 21.7 dB |
 
 *\*For open-air venues, T30 reflects weak distant-surface decay rather than diffuse reverberation (1 kHz EDT: 0.04 s outdoor, 0.06 s amphitheatre, 0.13 s stadium).*
 
@@ -321,7 +326,7 @@ Each value is the smaller of two runs. The VM is shared with other workloads, so
 - **Modal bass scope**: Analytical modal summation applies to closed shoebox rooms (e.g., `club`, `livehouse`, `jazz-club`); venues with sloped stands use geometric acoustics.
 - **Memory & offline rendering**: Real-time instances use ~55–240 MB at 48 kHz depending on `max_ir_seconds`; `livehall render` loads the full input audio into memory.
 - **Generic venues, not measured buildings**: Material values are generic or come from published absorption tables (the 16 materials added in v0.5); no venue reproduces a specific real building. For v0.5, the empty-room reverberation of `club`, `livehouse`, `hall` and `arena` was compared with published surveys of real venues, to see where in the measured range it falls ([`docs/VENUES.md`](docs/VENUES.md)).
-- **Checked by measurement, not by listening tests**: The validation suite compares against analytical solutions, standards and a second solution method. The rendering of real music was evaluated with measurements only (level, spectral balance, bass decay, limiter action). v0.5.0 was not independently reviewed before release (v0.3.0–v0.4.2 were).
+- **Checked by measurement, not by listening tests**: The validation suite compares against analytical solutions, standards and a second solution method. The rendering of real music was evaluated with measurements (level, spectral balance, bass decay, limiter action). The one listening comparison so far is the author's own; it set the default subwoofer level of v0.5.1. v0.5.0 and v0.5.1 were not independently reviewed before release (v0.3.0–v0.4.2 were).
 
 ---
 

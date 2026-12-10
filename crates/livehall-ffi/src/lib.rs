@@ -824,7 +824,7 @@ pub unsafe extern "C" fn lh_state_json(e: *const LhEngine) -> *mut c_char {
     })
 }
 
-/// Restore a state written by `lh_state_json` of this or an older version;
+/// Restore a state written by `lh_state_json` of this format version;
 /// a plain scene or a venue pack is accepted too. On error nothing changes.
 #[no_mangle]
 pub unsafe extern "C" fn lh_set_state_json(e: *mut LhEngine, json: *const c_char) -> c_int {

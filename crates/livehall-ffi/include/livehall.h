@@ -153,7 +153,8 @@ double lh_get_param(const lh_engine *e, uint32_t id);  /* NaN if unknown */
 int lh_param_text(uint32_t id, double value, char *buf, size_t len);
 
 /* The complete state as JSON for a session file; free with lh_string_free.
- * States of older versions load, and so do a plain scene and a venue pack;
+ * A state loads in the format version that wrote it; a plain scene and a
+ * venue pack load too;
  * on error nothing changes. */
 char *lh_state_json(const lh_engine *e);
 int lh_set_state_json(lh_engine *e, const char *json);

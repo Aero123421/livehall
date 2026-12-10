@@ -166,9 +166,7 @@ impl VenuePack {
         };
         for (name, m) in &materials {
             // A pack may use the name of a built-in material: inside the
-            // pack its own definition counts (the library grows, and a pack
-            // written for an older version must go on loading and sounding
-            // as it did).
+            // pack its own definition counts.
             ensure!(
                 Material::new(m.absorption, m.scattering).is_valid(),
                 "venue pack: material '{name}': coefficients must be in [0, 1]"

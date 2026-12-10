@@ -1,0 +1,320 @@
+{
+  "ext_name": {
+    "message": "livehall: live venue sound"
+  },
+  "ext_description": {
+    "message": "Plays the sound of a tab through a simulated live venue and its PA system."
+  },
+  "command_toggle": {
+    "message": "Switch livehall on or off for this tab"
+  },
+  "turn_on": {
+    "message": "Turn on for this tab"
+  },
+  "turn_off": {
+    "message": "Turn off"
+  },
+  "switch_here": {
+    "message": "Switch to this tab"
+  },
+  "status_off": {
+    "message": "Off"
+  },
+  "status_on": {
+    "message": "On"
+  },
+  "status_other_tab": {
+    "message": "On in another tab"
+  },
+  "status_starting": {
+    "message": "Starting…"
+  },
+  "status_computing": {
+    "message": "Computing the venue… (original sound until it is ready)"
+  },
+  "status_ready": {
+    "message": "Venue ready ($v$ s to compute)",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_bypass": {
+    "message": "Playing the original sound (compare)"
+  },
+  "status_no_tab": {
+    "message": "This page cannot be captured."
+  },
+  "status_suspended": {
+    "message": "The audio output is suspended."
+  },
+  "error_prefix": {
+    "message": "Error: $v$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "venue": {
+    "message": "Venue"
+  },
+  "seat": {
+    "message": "Seat"
+  },
+  "rig": {
+    "message": "PA system"
+  },
+  "rig_own": {
+    "message": "The venue's own"
+  },
+  "mode": {
+    "message": "Listening on"
+  },
+  "sub": {
+    "message": "Subwoofers"
+  },
+  "volume": {
+    "message": "Volume"
+  },
+  "match": {
+    "message": "Match the loudness of the original"
+  },
+  "compare": {
+    "message": "Compare: original sound"
+  },
+  "more": {
+    "message": "More"
+  },
+  "occupancy": {
+    "message": "Audience"
+  },
+  "yaw": {
+    "message": "Head turned"
+  },
+  "quality": {
+    "message": "Simulation quality"
+  },
+  "reset": {
+    "message": "Reset"
+  },
+  "readouts": {
+    "message": "Now"
+  },
+  "delay": {
+    "message": "Delay"
+  },
+  "delay_processing": {
+    "message": "processing"
+  },
+  "delay_output": {
+    "message": "output device"
+  },
+  "delay_total": {
+    "message": "total"
+  },
+  "delay_note": {
+    "message": "Added up from what the browser reports for the capture, the audio buffer and the output device, plus the limiter and the start of the venue's response. The real delay can be somewhat larger."
+  },
+  "limiter": {
+    "message": "Limiter"
+  },
+  "peak": {
+    "message": "Output peak"
+  },
+  "tail": {
+    "message": "Length of the response"
+  },
+  "arrival": {
+    "message": "Sound reaches the seat after"
+  },
+  "arrival_note": {
+    "message": "(not added to the playback)"
+  },
+  "level": {
+    "message": "Level of the venue"
+  },
+  "reverb_time": {
+    "message": "reverberation $v$ s",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "unit_db": {
+    "message": "dB"
+  },
+  "unit_ms": {
+    "message": "ms"
+  },
+  "unit_s": {
+    "message": "s"
+  },
+  "shortcut": {
+    "message": "Shortcut: Alt+Shift+L"
+  },
+  "seat_front": {
+    "message": "Front row"
+  },
+  "seat_foh": {
+    "message": "Mixing desk (FOH)"
+  },
+  "seat_middle": {
+    "message": "Middle"
+  },
+  "seat_back": {
+    "message": "Back"
+  },
+  "seat_side": {
+    "message": "Side"
+  },
+  "seat_stands": {
+    "message": "Stands"
+  },
+  "mode_binaural": {
+    "message": "Headphones (binaural)"
+  },
+  "mode_stereo": {
+    "message": "Speakers (stereo, ORTF)"
+  },
+  "mode_xy": {
+    "message": "Stereo microphones XY"
+  },
+  "mode_ab": {
+    "message": "Stereo microphones AB"
+  },
+  "mode_blumlein": {
+    "message": "Stereo microphones Blumlein"
+  },
+  "mode_omni": {
+    "message": "One microphone (mono)"
+  },
+  "quality_draft": {
+    "message": "Draft (fastest)"
+  },
+  "quality_standard": {
+    "message": "Standard"
+  },
+  "quality_high": {
+    "message": "High (slower)"
+  },
+  "occupancy_full": {
+    "message": "Full"
+  },
+  "occupancy_half": {
+    "message": "Half full"
+  },
+  "occupancy_empty": {
+    "message": "Empty (sound check)"
+  },
+  "venue_club": {
+    "message": "Club (~350)"
+  },
+  "venue_hall": {
+    "message": "Live hall (~2,000)"
+  },
+  "venue_arena": {
+    "message": "Arena (~15,000)"
+  },
+  "venue_dome": {
+    "message": "Dome (~45,000)"
+  },
+  "venue_outdoor": {
+    "message": "Open-air festival"
+  },
+  "venue_livehouse": {
+    "message": "Live house (~150)"
+  },
+  "venue_theater": {
+    "message": "Theatre (~1,200)"
+  },
+  "venue_church": {
+    "message": "Stone church (~400)"
+  },
+  "venue_stadium": {
+    "message": "Stadium (~60,000)"
+  },
+  "venue_jazz_club": {
+    "message": "Jazz club (~80)"
+  },
+  "venue_gym": {
+    "message": "Gymnasium (~1,000)"
+  },
+  "venue_concert_hall": {
+    "message": "Concert hall (~1,700)"
+  },
+  "venue_warehouse": {
+    "message": "Warehouse (~2,000)"
+  },
+  "venue_octagon": {
+    "message": "Octagonal arena (~12,000)"
+  },
+  "venue_expo": {
+    "message": "Exhibition hall (~12,000)"
+  },
+  "venue_tent": {
+    "message": "Festival tent (~8,000)"
+  },
+  "venue_amphitheatre": {
+    "message": "Amphitheatre (~3,000)"
+  },
+  "rig_point_source": {
+    "message": "Point-source tops on poles"
+  },
+  "rig_column": {
+    "message": "Column arrays on subs"
+  },
+  "rig_constant_curvature": {
+    "message": "Constant-curvature arrays"
+  },
+  "rig_compact_line": {
+    "message": "Compact line arrays"
+  },
+  "rig_lcr": {
+    "message": "Left, centre, right hangs"
+  },
+  "rig_touring": {
+    "message": "Touring system"
+  },
+  "rig_touring_endfire": {
+    "message": "Touring, end-fire subs"
+  },
+  "rig_touring_large": {
+    "message": "Large touring system"
+  },
+  "rig_arena_270": {
+    "message": "Arena, 270° coverage"
+  },
+  "rig_festival": {
+    "message": "Festival with delay towers"
+  },
+  "rig_frontal_5": {
+    "message": "Frontal system, 5 hangs"
+  },
+  "rig_frontal_7": {
+    "message": "Frontal system, 7 hangs"
+  },
+  "rig_frontal_9": {
+    "message": "Frontal system, 9 hangs"
+  },
+  "rig_centre_cluster": {
+    "message": "Centre cluster"
+  },
+  "rig_cardioid_stacks": {
+    "message": "Line arrays, cardioid sub stacks"
+  },
+  "rig_touring_arc": {
+    "message": "Touring, wide sub arc"
+  },
+  "rig_arena_delays": {
+    "message": "Arena with delay hangs"
+  },
+  "rig_distributed": {
+    "message": "Columns with delay columns"
+  },
+  "delay_capture": {
+    "message": "capture"
+  }
+}

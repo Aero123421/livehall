@@ -1,0 +1,320 @@
+{
+  "ext_name": {
+    "message": "livehall：ライブ会場の音"
+  },
+  "ext_description": {
+    "message": "タブの音を、シミュレーションしたライブ会場と PA を通して鳴らします。"
+  },
+  "command_toggle": {
+    "message": "このタブで livehall を ON / OFF"
+  },
+  "turn_on": {
+    "message": "このタブで ON にする"
+  },
+  "turn_off": {
+    "message": "OFF にする"
+  },
+  "switch_here": {
+    "message": "このタブに切り替える"
+  },
+  "status_off": {
+    "message": "OFF"
+  },
+  "status_on": {
+    "message": "ON"
+  },
+  "status_other_tab": {
+    "message": "別のタブで ON"
+  },
+  "status_starting": {
+    "message": "開始しています…"
+  },
+  "status_computing": {
+    "message": "会場を計算しています…（できるまでは原音）"
+  },
+  "status_ready": {
+    "message": "会場の準備完了（計算 $v$ 秒）",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "status_bypass": {
+    "message": "原音を再生中（比較）"
+  },
+  "status_no_tab": {
+    "message": "このページの音は取り込めません。"
+  },
+  "status_suspended": {
+    "message": "音声出力が停止しています。"
+  },
+  "error_prefix": {
+    "message": "エラー：$v$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "venue": {
+    "message": "会場"
+  },
+  "seat": {
+    "message": "席"
+  },
+  "rig": {
+    "message": "スピーカー構成"
+  },
+  "rig_own": {
+    "message": "会場の標準"
+  },
+  "mode": {
+    "message": "聴き方"
+  },
+  "sub": {
+    "message": "サブ（低音）"
+  },
+  "volume": {
+    "message": "音量"
+  },
+  "match": {
+    "message": "音量を原音にそろえる"
+  },
+  "compare": {
+    "message": "比較：原音を聴く"
+  },
+  "more": {
+    "message": "詳細"
+  },
+  "occupancy": {
+    "message": "客入り"
+  },
+  "yaw": {
+    "message": "頭の向き"
+  },
+  "quality": {
+    "message": "計算の品質"
+  },
+  "reset": {
+    "message": "初期値に戻す"
+  },
+  "readouts": {
+    "message": "いまの状態"
+  },
+  "delay": {
+    "message": "遅延"
+  },
+  "delay_processing": {
+    "message": "処理"
+  },
+  "delay_output": {
+    "message": "出力デバイス"
+  },
+  "delay_total": {
+    "message": "合計"
+  },
+  "delay_note": {
+    "message": "取り込み・音声バッファ・出力デバイスについてブラウザが報告する値に、リミッターと会場の応答の先頭ぶんを足したものです。実際の遅れは、これより少し大きいことがあります。"
+  },
+  "limiter": {
+    "message": "リミッター"
+  },
+  "peak": {
+    "message": "出力ピーク"
+  },
+  "tail": {
+    "message": "響きの長さ"
+  },
+  "arrival": {
+    "message": "音が席に届くまで"
+  },
+  "arrival_note": {
+    "message": "（再生には加えていません）"
+  },
+  "level": {
+    "message": "会場を通した音量"
+  },
+  "reverb_time": {
+    "message": "残響 $v$ 秒",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
+  "unit_db": {
+    "message": "dB"
+  },
+  "unit_ms": {
+    "message": "ms"
+  },
+  "unit_s": {
+    "message": "秒"
+  },
+  "shortcut": {
+    "message": "ショートカット：Alt+Shift+L"
+  },
+  "seat_front": {
+    "message": "最前列"
+  },
+  "seat_foh": {
+    "message": "PA 卓の前（FOH）"
+  },
+  "seat_middle": {
+    "message": "中央"
+  },
+  "seat_back": {
+    "message": "後方"
+  },
+  "seat_side": {
+    "message": "サイド"
+  },
+  "seat_stands": {
+    "message": "スタンド席"
+  },
+  "mode_binaural": {
+    "message": "ヘッドホン（バイノーラル）"
+  },
+  "mode_stereo": {
+    "message": "スピーカー（ステレオ ORTF）"
+  },
+  "mode_xy": {
+    "message": "ステレオマイク XY"
+  },
+  "mode_ab": {
+    "message": "ステレオマイク AB"
+  },
+  "mode_blumlein": {
+    "message": "ステレオマイク ブルムライン"
+  },
+  "mode_omni": {
+    "message": "マイク1本（モノラル）"
+  },
+  "quality_draft": {
+    "message": "下書き（最速）"
+  },
+  "quality_standard": {
+    "message": "標準"
+  },
+  "quality_high": {
+    "message": "高（遅い）"
+  },
+  "occupancy_full": {
+    "message": "満員"
+  },
+  "occupancy_half": {
+    "message": "半分"
+  },
+  "occupancy_empty": {
+    "message": "空（リハーサル）"
+  },
+  "venue_club": {
+    "message": "クラブ（約350人）"
+  },
+  "venue_hall": {
+    "message": "ライブホール（約2,000人）"
+  },
+  "venue_arena": {
+    "message": "アリーナ（約15,000人）"
+  },
+  "venue_dome": {
+    "message": "ドーム（約45,000人）"
+  },
+  "venue_outdoor": {
+    "message": "野外フェス"
+  },
+  "venue_livehouse": {
+    "message": "ライブハウス（約150人）"
+  },
+  "venue_theater": {
+    "message": "劇場（約1,200席）"
+  },
+  "venue_church": {
+    "message": "石造りの教会（約400人）"
+  },
+  "venue_stadium": {
+    "message": "スタジアム（約60,000人）"
+  },
+  "venue_jazz_club": {
+    "message": "ジャズクラブ（約80人）"
+  },
+  "venue_gym": {
+    "message": "体育館（約1,000人）"
+  },
+  "venue_concert_hall": {
+    "message": "コンサートホール（約1,700席）"
+  },
+  "venue_warehouse": {
+    "message": "倉庫（約2,000人）"
+  },
+  "venue_octagon": {
+    "message": "八角形アリーナ（約12,000人）"
+  },
+  "venue_expo": {
+    "message": "展示ホール（約12,000人）"
+  },
+  "venue_tent": {
+    "message": "フェスの大型テント（約8,000人）"
+  },
+  "venue_amphitheatre": {
+    "message": "野外音楽堂（約3,000席）"
+  },
+  "rig_point_source": {
+    "message": "ポイントソース（ポール立て）"
+  },
+  "rig_column": {
+    "message": "コラムアレイ"
+  },
+  "rig_constant_curvature": {
+    "message": "コンスタントカーバチャー"
+  },
+  "rig_compact_line": {
+    "message": "小型ラインアレイ"
+  },
+  "rig_lcr": {
+    "message": "LCR（左・中央・右）"
+  },
+  "rig_touring": {
+    "message": "ツアー用システム"
+  },
+  "rig_touring_endfire": {
+    "message": "ツアー用（エンドファイア・サブ）"
+  },
+  "rig_touring_large": {
+    "message": "大型ツアー用システム"
+  },
+  "rig_arena_270": {
+    "message": "アリーナ 270° カバー"
+  },
+  "rig_festival": {
+    "message": "フェス用（ディレイタワー付き）"
+  },
+  "rig_frontal_5": {
+    "message": "フロンタル 5 本"
+  },
+  "rig_frontal_7": {
+    "message": "フロンタル 7 本"
+  },
+  "rig_frontal_9": {
+    "message": "フロンタル 9 本"
+  },
+  "rig_centre_cluster": {
+    "message": "センタークラスター"
+  },
+  "rig_cardioid_stacks": {
+    "message": "ラインアレイ＋カーディオイド・サブ"
+  },
+  "rig_touring_arc": {
+    "message": "ツアー用（サブ・アーク）"
+  },
+  "rig_arena_delays": {
+    "message": "アリーナ（ディレイ付き）"
+  },
+  "rig_distributed": {
+    "message": "分散コラム（ディレイ付き）"
+  },
+  "delay_capture": {
+    "message": "取り込み"
+  }
+}

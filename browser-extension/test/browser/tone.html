@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>livehall test tone</title>
+<p>A 220 Hz tone for test/browser/run.py.</p>
+<script>
+  const ctx = new AudioContext();
+  const tone = ctx.createOscillator();
+  tone.type = "sawtooth";
+  tone.frequency.value = 220;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.3;
+  tone.connect(gain).connect(ctx.destination);
+  tone.start();
+  ctx.resume();
+  window.toneState = () => ctx.state;
+</script>

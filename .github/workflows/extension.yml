@@ -51,11 +51,13 @@ jobs:
       - name: Build the command-line tool (the reference for the tests)
         run: cargo build --release --locked -p livehall-cli
 
-      - name: Test the extension
+      - name: Test the module, the settings and the limiter
+        run: LIVEHALL_CLI="$PWD/target/release/livehall" node --test "browser-extension/test/*.test.mjs"
+
+      - name: Test the extension in Chrome
         run: |
-          if [ -d browser-extension/test ]; then
-            LIVEHALL_CLI="$PWD/target/release/livehall" node --test browser-extension/test/
-          fi
+          python3 -m pip install --quiet playwright
+          python3 browser-extension/test/browser/run.py
 
       - name: Commit the module if it changed
         if: github.event_name != 'pull_request'

@@ -182,6 +182,21 @@ $B scene --preset arena > my_scene.json
 
 ---
 
+## ブラウザ拡張機能（Chrome / Edge）
+
+`browser-extension/` は、そのまま読み込める拡張機能です。ブラウザのタブの音（動画、配信、音楽プレーヤー）を会場を通して鳴らします。17会場、席、18種類のスピーカー構成、ヘッドホンかスピーカーかを選べて、加わる遅延をミリ秒で確認できます。計算しているのはエンジンそのもの（WebAssembly にビルドしたもの）です。
+
+```bash
+# 拡張機能のフォルダだけを取得
+git clone --depth 1 --filter=blob:none --sparse https://github.com/Aero123421/livehall.git
+cd livehall
+git sparse-checkout set browser-extension
+```
+
+そのあと `chrome://extensions` を開き、**デベロッパー モード**をオンにして、**パッケージ化されていない拡張機能を読み込む**から `livehall/browser-extension` を選びます。詳しい使い方と、確かめたこと・確かめていないことは [`browser-extension/README.ja.md`](browser-extension/README.ja.md) にあります。
+
+---
+
 ## ライブラリとしての使い方
 
 ### Rust
@@ -268,6 +283,7 @@ set_scene / set_listener  ──▶  ① 機材ステージ（会場・機材変
 | `livehall` | リアルタイムエンジン本体（`Controller` + `Processor`）、パラメータ管理、JSON 状態保存 |
 | `livehall-ffi` | C99 ABI（`include/livehall.h`）。C / C++ / Python などから利用可能 |
 | `livehall-cli` | コマンドラインツール `livehall` |
+| `livehall-wasm` | シミュレーションを WebAssembly にしたもの（JSON で要求を受ける。ブラウザ拡張機能が使う） |
 
 ---
 

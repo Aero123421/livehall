@@ -5,7 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh | sh
 #
 # Optional environment variables:
-#   LIVEHALL_VERSION      Release tag to install (e.g. v0.5.0). Defaults to latest.
+#   LIVEHALL_VERSION      Release tag to install (e.g. v0.5.1). Defaults to latest.
 #   LIVEHALL_INSTALL_DIR  Destination directory. Defaults to "$HOME/.local/bin".
 
 set -eu
@@ -68,6 +68,13 @@ detect_target() {
       if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; then
         warn "musl libc detected; pre-built Linux binaries target glibc (use 'cargo install' if execution fails)"
       fi
+      # The pre-built binaries are built against glibc 2.28.
+      glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{ print $2 }')" || glibc=""
+      case "$glibc" in
+        2.[0-9]|2.1[0-9]|2.2[0-7])
+          warn "glibc ${glibc} detected; pre-built Linux binaries need glibc 2.28 or newer (use 'cargo install' instead)"
+          ;;
+      esac
       case "$arch" in
         x86_64|amd64)  printf '%s\n' "x86_64-unknown-linux-gnu" ;;
         aarch64|arm64) printf '%s\n' "aarch64-unknown-linux-gnu" ;;

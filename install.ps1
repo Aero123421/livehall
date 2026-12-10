@@ -4,7 +4,7 @@
 #   irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 #
 # Optional environment variables:
-#   LIVEHALL_VERSION      Release tag to install (e.g. v0.5.0). Defaults to latest.
+#   LIVEHALL_VERSION      Release tag to install (e.g. v0.5.1). Defaults to latest.
 #   LIVEHALL_INSTALL_DIR  Destination directory. Defaults to "$env:LOCALAPPDATA\livehall\bin".
 
 $ErrorActionPreference = "Stop"

@@ -34,43 +34,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: The tag is the version in Cargo.toml
+        shell: bash
+        run: |
+          want="v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if [ "${GITHUB_REF_NAME}" != "${want}" ]; then
+            echo "::error::the tag ${GITHUB_REF_NAME} is not the version in Cargo.toml (${want})"
+            exit 1
+          fi
+
+      # macOS and Windows build on the runner.
       - uses: dtolnay/rust-toolchain@stable
+        if: runner.os != 'Linux'
         with:
           targets: ${{ matrix.target }}
 
       - name: Build CLI and C/C++ FFI library
-        run: cargo build --release --target ${{ matrix.target }} -p livehall-cli -p livehall-ffi
+        if: runner.os != 'Linux'
+        run: cargo build --release --locked --target ${{ matrix.target }} -p livehall-cli -p livehall-ffi
+
+      # Linux builds inside the manylinux_2_28 image: the binaries must not
+      # depend on the glibc of the runner (issue #1).
+      - name: Build CLI and C/C++ FFI library (Linux, against glibc 2.28)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash scripts/linux-build.sh "${{ matrix.target }}"
 
       - name: Package (Unix)
         if: matrix.archive == 'tar.gz'
         shell: bash
-        run: |
-          set -euo pipefail
-          VERSION="${GITHUB_REF_NAME}"
-          TARGET="${{ matrix.target }}"
-          OUT_DIR="target/${TARGET}/release"
-          mkdir -p dist
+        run: bash scripts/package-unix.sh "${GITHUB_REF_NAME}" "${{ matrix.target }}"
 
-          # 1. CLI archive
-          CLI_DIR="livehall-${VERSION}-${TARGET}"
-          mkdir -p "${CLI_DIR}"
-          cp "${OUT_DIR}/livehall" "${CLI_DIR}/"
-          cp LICENSE README.md "${CLI_DIR}/"
-          tar -czf "dist/${CLI_DIR}.tar.gz" "${CLI_DIR}"
-
-          # 2. C/C++ library (SDK) archive
-          LIB_DIR="liblivehall_c-${VERSION}-${TARGET}"
-          mkdir -p "${LIB_DIR}/include" "${LIB_DIR}/lib"
-          cp crates/livehall-ffi/include/livehall.h "${LIB_DIR}/include/"
-          for f in liblivehall_c.dylib liblivehall_c.so liblivehall_c.a; do
-            if [ -f "${OUT_DIR}/${f}" ]; then
-              cp "${OUT_DIR}/${f}" "${LIB_DIR}/lib/"
-            fi
-          done
-          cp LICENSE README.md "${LIB_DIR}/"
-          tar -czf "dist/${LIB_DIR}.tar.gz" "${LIB_DIR}"
-
-          ls -lh dist/
+      - name: Run the archives on a plain glibc 2.28 system (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: bash scripts/linux-verify.sh "${{ matrix.target }}" dist "${GITHUB_REF_NAME#v}"
 
       - name: Package (Windows)
         if: matrix.archive == 'zip'
@@ -148,6 +146,8 @@ jobs:
 
           Or download an archive manually for macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), or Windows (x86_64):
           - \`livehall-${TAG}-<target>.tar.gz\` / \`.zip\`
+
+          The Linux binaries need glibc 2.28 or newer (RHEL / AlmaLinux 8, Debian 10, Ubuntu 20.04 and later). They are built in the manylinux_2_28 image and, before this release was published, were run on a plain AlmaLinux 8.
 
           ### C / C++ Library (\`liblivehall_c\`)
           Pre-built shared & static libraries with \`include/livehall.h\`:

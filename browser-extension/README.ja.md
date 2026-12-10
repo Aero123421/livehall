@@ -92,7 +92,8 @@ git sparse-checkout set browser-extension
 # リポジトリのルートで
 node --test "browser-extension/test/*.test.mjs"          # モジュール、設定、リミッター
 LIVEHALL_CLI=target/release/livehall node --test "browser-extension/test/*.test.mjs"   # ネイティブ版との比較も
-pip install playwright && python3 browser-extension/test/browser/run.py              # Chrome で
+pip install playwright && python3 -m playwright install chromium
+python3 browser-extension/test/browser/run.py           # Chromium に拡張機能を読み込んで
 ```
 
 `engine/livehall.wasm` は、ワークフローが `crates/livehall-wasm` からビルドします（`cargo build --release --target wasm32-unknown-unknown -p livehall-wasm`）。エンジンが変わると、ワークフローが新しいモジュールをそのブランチにコミットします。`engine/catalog.json` は `cargo test -p livehall-wasm` が確かめ、`LIVEHALL_WRITE_CATALOG=1 cargo test -p livehall-wasm` で書き直せます。

@@ -57,6 +57,7 @@ jobs:
       - name: Test the extension in Chrome
         run: |
           python3 -m pip install --quiet playwright
+          python3 -m playwright install chromium
           python3 browser-extension/test/browser/run.py
 
       - name: Commit the module if it changed

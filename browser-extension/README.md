@@ -92,7 +92,8 @@ Known limits:
 # from the repository root
 node --test "browser-extension/test/*.test.mjs"          # module, settings, limiter
 LIVEHALL_CLI=target/release/livehall node --test "browser-extension/test/*.test.mjs"   # … and against the native build
-pip install playwright && python3 browser-extension/test/browser/run.py              # in Chrome
+pip install playwright && python3 -m playwright install chromium
+python3 browser-extension/test/browser/run.py           # in Chromium, with the extension loaded
 ```
 
 `engine/livehall.wasm` is built by the workflow from `crates/livehall-wasm` (`cargo build --release --target wasm32-unknown-unknown -p livehall-wasm`); when the engine changes, the workflow commits the new module to the branch. `engine/catalog.json` is checked by `cargo test -p livehall-wasm` and rewritten with `LIVEHALL_WRITE_CATALOG=1 cargo test -p livehall-wasm`.

@@ -9,12 +9,15 @@
    captured, the venue is computed and switched, the popup switches a tab on
    and off, and everything is put away when the tab closes.
 
-    pip install playwright        (no browser download needed)
+    pip install playwright
+    python3 -m playwright install chromium
     python3 browser-extension/test/browser/run.py
 
-Uses the Chrome at $CHROME, else google-chrome / chromium on the PATH.
-Capturing a tab normally needs a click on the extension; the test starts
-Chrome with --allowlisted-extension-id so that it can ask without one.
+Runs in the Chromium that Playwright installs, or in the browser at $CHROME
+(a Chromium or Chrome for Testing: the branded Google Chrome no longer loads
+an unpacked extension from the command line). Capturing a tab normally needs
+a click on the extension; the test starts the browser with
+--allowlisted-extension-id so that it can ask without one.
 """
 import http.server
 import os
@@ -29,10 +32,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 EXT = Path(__file__).resolve().parents[2]
-CHROME = os.environ.get("CHROME") or next(
-    (p for p in map(shutil.which, ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) if p),
-    None,
-)
+CHROME = os.environ.get("CHROME") or None
 CEILING = 10 ** (-1 / 20)
 failures = []
 
@@ -199,8 +199,6 @@ def extension(p, base):
 
 
 def main():
-    if not CHROME:
-        sys.exit("no Chrome found: set CHROME=/path/to/chrome")
     server = serve()
     base = f"http://127.0.0.1:{server.server_address[1]}"
     with sync_playwright() as p:

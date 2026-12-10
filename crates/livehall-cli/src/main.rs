@@ -70,6 +70,7 @@ COMMANDS
   rig export <id>             Print a rig as a pack (a template for your own)
   venue check <pack.json>     Check a venue pack and print its acoustics
   venue export <id>           Print a venue as a pack (a template for your own)
+  version                     Print the version (also: --version, -V)
 
 SCENE OPTIONS
   --preset NAME       club | livehouse | jazz-club | hall | theater | concert-hall |
@@ -83,7 +84,7 @@ SCENE OPTIONS
   --mode MODE         binaural (headphones) | stereo (ORTF) | xy | ab | blumlein | omni
   --quality Q         draft | standard | high                     (default standard)
   --mix D,R,L         dB for direct sound, early reflections, late reverb
-  --sub-db DB         subwoofer level relative to flat (default +4)
+  --sub-db DB         subwoofer level relative to flat (default +7)
   --occupancy 0..1    share of the audience that is there: 0 = the empty venue
                       (a sound check; how room acoustics are measured), 1 = full
   --temp C --humidity PCT --diffusion 0..1 --seed N
@@ -131,7 +132,8 @@ struct Args {
     flags: Vec<String>,
 }
 
-const SWITCHES: [&str; 12] = [
+const SWITCHES: [&str; 13] = [
+    "version",
     "limiter",
     "old-limiter",
     "no-limiter",
@@ -201,6 +203,8 @@ fn parse(argv: Vec<String>) -> Result<Args, String> {
             }
         } else if x == "-h" {
             a.flags.push("help".into());
+        } else if x == "-V" {
+            a.flags.push("version".into());
         } else {
             a.pos.push(x);
         }
@@ -1526,6 +1530,11 @@ fn main() -> ExitCode {
         }
     };
     let cmd = a.pos.first().map(|s| s.as_str()).unwrap_or("help");
+    // Before the help: without a command the command is "help".
+    if a.flag("version") || cmd == "version" {
+        println!("livehall {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     if a.flag("help") || cmd == "help" {
         print!("{HELP}");
         return ExitCode::SUCCESS;

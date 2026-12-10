@@ -65,9 +65,25 @@
 
 ## インストールとクイックスタート
 
+### ワンコマンドで CLI をインストール（macOS / Linux / Windows）
+
+Rust 環境不要で、[GitHub Releases](https://github.com/Aero123421/livehall/releases) から OS に合ったバイナリを取得し、SHA-256 を検証して配置します：
+
+**macOS / Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
+```
+
+*（任意オプション：`LIVEHALL_VERSION=v0.5.0`、`LIVEHALL_INSTALL_DIR=/path/to/bin`）*
+
 ### ビルド済みバイナリ（CLI・C/C++ ライブラリ）
 
-[GitHub Releases](https://github.com/Aero123421/livehall/releases) から各 OS 向けのアーカイブをダウンロードしてすぐ利用できます（Rust 環境不要）：
+手動ダウンロード用のアーカイブも [GitHub Releases](https://github.com/Aero123421/livehall/releases) に置いています：
 
 - **CLI（`livehall`）**: macOS（Apple Silicon / Intel）、Linux（x86_64 / ARM64）、Windows（x86_64）
 - **C / C++ ライブラリ（`liblivehall_c`）**: 共有・静的ライブラリ ＋ `include/livehall.h`（macOS / Linux / Windows）

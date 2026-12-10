@@ -65,9 +65,25 @@ Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front
 
 ## Installation & Quick Start
 
+### One-Line CLI Install (macOS / Linux / Windows)
+
+No Rust toolchain required — downloads the pre-built binary from [GitHub Releases](https://github.com/Aero123421/livehall/releases) and verifies its SHA-256 checksum:
+
+**macOS / Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
+```
+
+*(Optional env vars: `LIVEHALL_VERSION=v0.5.0`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
+
 ### Pre-built Binaries (CLI & C/C++ Library)
 
-Download pre-built archives from the [GitHub Releases](https://github.com/Aero123421/livehall/releases) page (no Rust toolchain required):
+Manual downloads for all platforms are also on [GitHub Releases](https://github.com/Aero123421/livehall/releases):
 
 - **CLI (`livehall`)**: macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), Windows (x86_64)
 - **C / C++ Library (`liblivehall_c`)**: shared & static libraries + `include/livehall.h` for macOS, Linux, and Windows

@@ -136,7 +136,17 @@ jobs:
           ## Downloads
 
           ### CLI (\`livehall\`)
-          Pre-built command-line binaries for macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), and Windows (x86_64):
+          Install with one command (downloads the pre-built binary and verifies SHA-256):
+          \`\`\`bash
+          # macOS / Linux
+          curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh | sh
+          \`\`\`
+          \`\`\`powershell
+          # Windows (PowerShell)
+          irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
+          \`\`\`
+
+          Or download an archive manually for macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), or Windows (x86_64):
           - \`livehall-${TAG}-<target>.tar.gz\` / \`.zip\`
 
           ### C / C++ Library (\`liblivehall_c\`)

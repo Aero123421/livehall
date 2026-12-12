@@ -933,3 +933,255 @@ fn a_walk_rings_out_and_keeps_its_levels() {
     let (first, last) = (level(&fit[..96000]), level(&fit[input - 96000..input]));
     assert!(first > 1.5 * last, "front {first}, back {last}");
 }
+
+#[test]
+fn surround_is_never_silently_truncated_or_treated_as_a_sub_send() {
+    let src = tmp("centre.wav");
+    let dst = tmp("centre-out.wav");
+    let render = |cmd: &str, extra: &[&str]| {
+        bin()
+            .arg(cmd)
+            .arg(&src)
+            .arg(&dst)
+            .args(["--preset", "club", "--quality", "draft"])
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    for n in [6, 3] {
+        let mut x = vec![0.; n * 480];
+        x[2] = 0.5;
+        write_wav(&src, n as u16, 48000, &x);
+        for cmd in ["render", "walk"] {
+            let out = render(cmd, &[]);
+            assert!(!out.status.success());
+            assert!(String::from_utf8_lossy(&out.stderr).contains("stereo+sub"));
+        }
+        let out = render("render", &["--in", "stereo+sub", "--bits", "32"]);
+        assert_eq!(out.status.success(), n == 3);
+        if n == 3 {
+            assert!(peak(&samples(&dst)) > 0.);
+            assert!(String::from_utf8_lossy(&out.stderr).contains("mask 0x7"));
+        }
+    }
+}
+
+#[test]
+fn matrix_and_ambix_have_named_routes_and_no_speaker_mask() {
+    let src = tmp("ordinary.wav");
+    write_wav(&src, 2, 48000, &[0.5, 0., 0., 0.]);
+    for (stem, cmd, args, labels) in [
+        (
+            "acn",
+            "render",
+            vec!["--out", "ambisonics", "--bits", "32"],
+            vec!["W", "Y", "Z", "X"],
+        ),
+        (
+            "matrix",
+            "ir",
+            vec!["--in", "stereo+sub"],
+            vec![
+                "left-to-left",
+                "left-to-right",
+                "right-to-left",
+                "right-to-right",
+                "sub-to-left",
+                "sub-to-right",
+            ],
+        ),
+    ] {
+        let path = tmp(&format!("{stem}.wav"));
+        let run = |split: bool| {
+            let mut c = bin();
+            c.arg(cmd);
+            if cmd == "render" {
+                c.arg(&src);
+            }
+            c.arg(&path)
+                .args(["--preset", "club", "--quality", "draft"])
+                .args(&args);
+            if split {
+                c.arg("--split");
+            }
+            assert!(c.status().unwrap().success());
+        };
+        run(false);
+        let b = std::fs::read(&path).unwrap();
+        assert_eq!(&b[40..44], &[0; 4]);
+        assert_eq!(
+            u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize + 8,
+            b.len()
+        );
+        assert!(String::from_utf8_lossy(&b).contains(&labels.join(", ")));
+        let all = samples(&path);
+        run(true);
+        for (i, name) in labels.iter().enumerate() {
+            let part = samples(&tmp(&format!("{stem}-{name}.wav")));
+            assert_eq!(part.len() * labels.len(), all.len());
+            assert!(part.iter().eq(all.iter().skip(i).step_by(labels.len())));
+        }
+    }
+}
+
+#[test]
+fn walk_keeps_yaw_and_refuses_unachievable_steps() {
+    let src = tmp("motion.wav");
+    let path = tmp("motion-out.wav");
+    let walk = |yaw: &str, steps: &str| {
+        bin()
+            .arg("walk")
+            .arg(&src)
+            .arg(&path)
+            .args([
+                "--preset",
+                "club",
+                "--quality",
+                "draft",
+                "--from",
+                "front",
+                "--to",
+                "front",
+                "--yaw",
+                yaw,
+                "--steps",
+                steps,
+                "--bits",
+                "32",
+            ])
+            .output()
+            .unwrap()
+    };
+    write_wav(&src, 1, 48000, &[0.1; 480]);
+    let short = bin()
+        .arg("walk")
+        .arg(&src)
+        .arg(&path)
+        .args(["--preset", "club", "--quality", "draft", "--steps", "8"])
+        .output()
+        .unwrap();
+    assert!(!short.status.success());
+    assert!(!String::from_utf8_lossy(&short.stderr).contains("walked"));
+    let signal: Vec<f32> = (0..96000).map(|i| 0.1 * (i as f32 * 0.07).sin()).collect();
+    write_wav(&src, 1, 48000, &signal);
+    assert!(walk("0", "1").status.success());
+    let a = samples(&path);
+    assert!(walk("60", "1").status.success());
+    let b = samples(&path);
+    assert_ne!(&a[160000..180000], &b[160000..180000]);
+}
+
+#[test]
+fn scene_examples_and_analysis_labels_agree() {
+    assert!(!bin()
+        .args(["scene", "club"])
+        .output()
+        .unwrap()
+        .status
+        .success());
+    let json = bin()
+        .args([
+            "scene",
+            "--preset",
+            "club",
+            "--seat",
+            "front",
+            "--quality",
+            "draft",
+        ])
+        .output()
+        .unwrap()
+        .stdout;
+    let path = tmp("saved-front.json");
+    std::fs::write(&path, &json).unwrap();
+    let label = |extra: &[&str]| {
+        let out = bin()
+            .args(["analyze", "--json", "--scene"])
+            .arg(&path)
+            .args(extra)
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        serde_json::from_slice::<serde_json::Value>(&out.stdout).unwrap()["scene"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    assert!(label(&[]).contains("@ (0.8, 8, 1.6)"));
+    assert!(label(&["--seat", "foh"]).ends_with("@ foh"));
+    let help = bin().arg("help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains("Modal bass uses the mean dB"));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn a_full_stdout_is_an_error() {
+    use std::process::Stdio;
+    for args in [["venue", "export", "club"], ["rig", "export", "touring"]] {
+        let out = bin()
+            .args(args)
+            .stdout(Stdio::from(
+                std::fs::File::options()
+                    .write(true)
+                    .open("/dev/full")
+                    .unwrap(),
+            ))
+            .output()
+            .unwrap();
+        assert!(!out.status.success());
+        assert!(String::from_utf8_lossy(&out.stderr).contains("stdout"));
+    }
+}
+
+#[test]
+fn only_geometric_bass_allows_separate_mix_stems_to_sum_back_to_the_club_ir() {
+    let help = bin().arg("help").output().unwrap();
+    assert!(String::from_utf8_lossy(&help.stdout).contains("--geometric-bass on every stem"));
+    let path = tmp("mix-stem.wav");
+    for geometric in [false, true] {
+        let ir = |mix: &str| {
+            let mut cmd = bin();
+            cmd.arg("ir").arg(&path).args([
+                "--preset",
+                "club",
+                "--quality",
+                "draft",
+                "--in",
+                "mono",
+                "--out",
+                "mono",
+                "--mix",
+                mix,
+            ]);
+            if geometric {
+                cmd.arg("--geometric-bass");
+            }
+            let out = cmd.output().unwrap();
+            assert!(
+                out.status.success(),
+                "{}",
+                String::from_utf8_lossy(&out.stderr)
+            );
+            samples(&path)
+        };
+        let whole = ir("0,0,0");
+        let direct = ir("0,-60,-60");
+        let reverb = ir("-60,0,0");
+        assert_eq!(whole.len(), direct.len());
+        assert_eq!(whole.len(), reverb.len());
+        // Each part occurs once at unity and once at -60 dB.
+        let error: f64 = (0..whole.len())
+            .map(|i| {
+                let sum = (direct[i] as f64 + reverb[i] as f64) / 1.001;
+                (sum - whole[i] as f64).powi(2)
+            })
+            .sum();
+        let power: f64 = whole.iter().map(|&x| (x as f64).powi(2)).sum();
+        let residual = (error / power).sqrt();
+        if geometric {
+            assert!(residual < 1e-6, "{residual}");
+        } else {
+            assert!(residual > 0.01, "{residual}");
+        }
+    }
+}

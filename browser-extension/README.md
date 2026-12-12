@@ -73,6 +73,8 @@ Tested automatically (`.github/workflows/extension.yml`, whenever the engine or 
 - The WebAssembly module gives the same impulse responses as the native command-line tool: three venue, seat and rig combinations, equal to better than −100 dB relative to the peak (`test/engine.test.mjs`). In the engine, the code path without threads that the module uses gives byte-identical responses to the threaded one.
 - In Chrome, the audio path rendered offline is the input convolved with the engine's responses, delayed by the limiter's 64 samples and nothing else (error below −130 dB); loud noise stays under the ceiling; "compare" passes the input unchanged (`test/browser/run.py`).
 - In Chrome with the extension loaded: a tab playing a tone is captured, its sound arrives, a venue is computed and replaced by another, an impossible request is reported while the last venue keeps playing, switching off and closing the tab put everything away, and the popup's button switches on and off.
+- When the popup closes immediately after a selection, reopening it shows the same venue that plays on the captured tab. The sub level follows the selected rig.
+- The offline Chrome tests check that increasing volume during a crossfade causes no dip, a delayed result cannot override the latest choice, and selecting another venue recovers from a failed worker download. `test/audio.test.mjs` also covers changes made while tab capture starts.
 - The limiter: no output sample above the ceiling for any input, no jump in gain (`test/limiter.test.mjs`).
 
 Not tested:

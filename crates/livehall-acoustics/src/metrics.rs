@@ -92,7 +92,10 @@ fn time_params_energy(energy: &[f64], fs: f64, t0: usize) -> (f64, f64, f64) {
     let n80 = t0 + (0.080 * fs) as usize;
     let n50 = t0 + (0.050 * fs) as usize;
     let (mut e_all, mut e80, mut e50, mut te) = (0.0, 0.0, 0.0, 0.0);
-    for (i, &e) in energy.iter().enumerate().skip(t0) {
+    // The zero-phase filter spreads the onset to both sides of t0.
+    // Integrate both lobes and keep the physical time origin for the
+    // gates and the signed first moment.
+    for (i, &e) in energy.iter().enumerate() {
         e_all += e;
         if i < n80 {
             e80 += e;
@@ -100,12 +103,12 @@ fn time_params_energy(energy: &[f64], fs: f64, t0: usize) -> (f64, f64, f64) {
         if i < n50 {
             e50 += e;
         }
-        te += e * (i - t0) as f64 / fs;
+        te += e * (i as f64 - t0 as f64) / fs;
     }
     let c80 = 10.0 * (e80.max(1e-300) / (e_all - e80).max(1e-300)).log10();
     let d50 = if e_all > 0.0 { e50 / e_all } else { 0.0 };
     let ts = if e_all > 0.0 {
-        te / e_all * 1000.0
+        (te / e_all * 1000.0).max(0.0)
     } else {
         0.0
     };
@@ -166,6 +169,7 @@ pub fn analyze_multi(irs: &[&[f64]], fs: f64) -> Vec<BandMetrics> {
                 .map(|x| octave_filter(x, fs, OCTAVE_CENTERS[b]))
                 .collect();
             let y = energy(&filtered);
+            // Decay slopes still describe the post-onset decay only.
             let edc = schroeder_db_energy(&y[t0..]);
             let (c80, d50, ts) = time_params_energy(&y, fs, t0);
             let e: f64 = y.iter().sum();
@@ -280,5 +284,25 @@ mod tests {
         let (c80, d50, _) = time_params(&ir, fs, 100);
         assert!(c80.abs() < 1e-9);
         assert!((d50 - 0.5).abs() < 1e-12);
+        let band = |ir: &[f64]| {
+            analyze(ir, fs)
+                .into_iter()
+                .find(|b| b.center_hz == 1000.0)
+                .unwrap()
+        };
+        let m = band(&ir);
+        assert!(
+            m.c80.abs() < 1e-6 && (m.d50 - 0.5).abs() < 1e-6 && (m.ts_ms - 100.).abs() < 1e-5,
+            "{m:?}"
+        );
+        for ms in [48, 52, 78, 82] {
+            ir.fill(0.);
+            ir[0] = 1.;
+            ir[ms * 48] = 1.;
+            let m = band(&ir);
+            assert_eq!(m.c80 > 3., ms < 80);
+            assert_eq!(m.d50 > 0.75, ms < 50);
+            assert!((m.ts_ms - ms as f64 / 2.).abs() < 0.01);
+        }
     }
 }

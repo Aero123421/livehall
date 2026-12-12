@@ -236,3 +236,36 @@ fn microphone_pairs_render() {
         assert_eq!(back.listener.receiver, kind);
     }
 }
+
+#[test]
+fn centre_and_sub_recombine_even_in_the_late_tail() {
+    let rigs = livehall_acoustics::RigLibrary::builtin();
+    for id in ["centre-cluster", "lcr"] {
+        let mut s = scene("hall");
+        rigs.get(id).unwrap().apply(&mut s).unwrap();
+        let mut sim = Simulator::new(FS);
+        let mut render = |inputs| {
+            sim.simulate_layout(&s, inputs, OutputLayout::Mono)
+                .unwrap()
+                .h
+        };
+        let mono = render(InputLayout::Mono);
+        let stereo = render(InputLayout::Stereo);
+        let sep = render(InputLayout::StereoSub);
+        let window = 9600..24000;
+        let reference = &mono[0][0][window.clone()];
+        let rebuilt = window
+            .clone()
+            .map(|j| sep[0][0][j] + sep[1][0][j] + sep[2][0][j]);
+        assert!(max_diff(reference, rebuilt) < 1e-5, "{id}: tail");
+        for i in 0..2 {
+            assert!(
+                max_diff(
+                    &stereo[i][0],
+                    (0..mono[0][0].len()).map(|j| sep[i][0][j] + 0.5 * sep[2][0][j])
+                ) < 1e-5,
+                "{id}: channel {i}"
+            );
+        }
+    }
+}

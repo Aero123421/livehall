@@ -11,8 +11,9 @@
 //! Sources are merged by what feeds them: everything that plays the left
 //! programme channel shares one noise process (energies add), likewise the
 //! right channel, and sources fed by both channels with the same gain
-//! (subwoofers, centre clusters and towers) share a third one that is
-//! coherent between the two inputs.
+//! (centre clusters and towers) are coherent between the two inputs.
+//! The sub send has an independent stream so the same response can be
+//! reconstructed by adding the two buses after synthesis.
 //!
 //! Sources fed by both channels with *different* gains (the inner hangs of a
 //! frontal system) each have a tail of their own that answers the left
@@ -71,6 +72,10 @@ pub fn fft_size(fs: f64) -> usize {
 
 /// Synthesise `out[input][channel]` (length `len`).
 pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
+    synthesize_with_sub(inp, None)
+}
+
+pub(crate) fn synthesize_with_sub(inp: &LateInput, sub: Option<usize>) -> [[Vec<f64>; 2]; 2] {
     let n = fft_size(inp.fs);
     let hop = n / 4;
     let nbins = n / 2 + 1;
@@ -157,13 +162,16 @@ pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
         (e[i] * (1.0 - f) + e[i + 1] * f) / bin_samples
     };
 
-    // Noise groups: 0 = left input only, 1 = right input only, 2 = both
-    // inputs with the same gain, 3 = both inputs with different gains.
+    // 0 and 1 are L and R. Preserve the old sub stream (2). Route equal
+    // main feeds to a separate stream (3), even in a pass with subs muted.
+    // Unequal feeds need the two correlated responses below.
+    const COV: usize = 4;
     let group_of = |s: usize| -> usize {
         match (inp.mix[s][0] != 0.0, inp.mix[s][1] != 0.0) {
             (true, false) => 0,
             (false, true) => 1,
-            (true, true) if inp.mix[s][0] != inp.mix[s][1] => 3,
+            (true, true) if inp.mix[s][0] != inp.mix[s][1] => COV,
+            (true, true) if sub.is_some() && sub != Some(s) => 3,
             _ => 2,
         }
     };
@@ -191,13 +199,13 @@ pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
     // Padded per-source band densities (energy per sample per Hz).
     let mut dens = vec![0f64; nb + 2];
     // Per group and input: energy per bin (before air and receiver).
-    let mut energy = vec![vec![0f64; nbins]; 6];
-    // Group 3: covariance of the responses to the two inputs per bin
+    let mut energy = vec![vec![0f64; nbins]; 2 * COV];
+    // Unequal feeds: covariance of the responses to the two inputs per bin
     // (left·left, right·right, left·right).
     let mut cov = vec![vec![0f64; nbins]; 3];
     let mut z1 = vec![Complex::new(0.0, 0.0); nbins];
     let mut z2 = vec![Complex::new(0.0, 0.0); nbins];
-    // Second noise process of group 3.
+    // Second process for unequal feeds.
     let mut y1 = vec![Complex::new(0.0, 0.0); nbins];
     let mut y2 = vec![Complex::new(0.0, 0.0); nbins];
     let zero = Complex::new(0.0, 0.0);
@@ -208,7 +216,7 @@ pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
         for e in energy.iter_mut().chain(cov.iter_mut()) {
             e.iter_mut().for_each(|v| *v = 0.0);
         }
-        let mut active = [false; 4];
+        let mut active = [false; COV + 1];
         for s in 0..ns {
             let mut any = false;
             for b in 0..nb {
@@ -222,7 +230,7 @@ pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
             }
             let g = group_of(s);
             active[g] = true;
-            if g == 3 {
+            if g == COV {
                 let (a, b) = (inp.mix[s][0], inp.mix[s][1]);
                 for k in 1..nbins - 1 {
                     let e = dens[b0[k]] * (1.0 - wt[k]) + dens[b0[k] + 1] * wt[k];
@@ -248,7 +256,7 @@ pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
             for s in specs.iter_mut() {
                 s.iter_mut().for_each(|c| *c = zero);
             }
-            if active[3] {
+            if active[COV] {
                 // Two independent processes (each with the receiver's
                 // coherence between its channels) …
                 for (g, a, b) in [(3u64, &mut z1, &mut z2), (4, &mut y1, &mut y2)] {
@@ -288,9 +296,11 @@ pub fn synthesize(inp: &LateInput) -> [[Vec<f64>; 2]; 2] {
                     }
                 }
             }
-            for (g, _) in active[..3].iter().enumerate().filter(|(_, a)| **a) {
-                let mut r1 = Rng::stream(inp.seed ^ ((g as u64 + 1) << 40), m as u64 * 2);
-                let mut r2 = Rng::stream(inp.seed ^ ((g as u64 + 1) << 40), m as u64 * 2 + 1);
+            for (g, _) in active[..COV].iter().enumerate().filter(|(_, a)| **a) {
+                // Streams 3 and 4 are reserved for the covariance pair.
+                let stream = if g == 3 { 5 } else { g as u64 };
+                let mut r1 = Rng::stream(inp.seed ^ ((stream + 1) << 40), m as u64 * 2);
+                let mut r2 = Rng::stream(inp.seed ^ ((stream + 1) << 40), m as u64 * 2 + 1);
                 for k in 1..nbins - 1 {
                     z1[k] =
                         Complex::new(r1.unit_variance_f32() as f64, r1.unit_variance_f32() as f64)

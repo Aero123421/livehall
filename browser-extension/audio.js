@@ -2,7 +2,7 @@
 // responses of the venue and a limiter to the output.
 //
 //   source ─┬─ dry ──────────────────────────────┐
-//           └─ convolver (4 responses) ─ level ──┴─ limiter ─ output
+//           └─ convolver ─ level ─ venue fade ──┴─ limiter ─ output
 //
 // The simulation (engine/worker.js) makes the impulse responses; the
 // convolution itself is the browser's ConvolverNode. Until the first
@@ -13,6 +13,15 @@ import { LOOKAHEAD } from "./engine/limiter-core.js";
 
 const FADE_S = 0.12;
 const CACHE = 6;
+
+function ramp(param, value, now) {
+  // Anchor both ramps at the same audio time, including the first
+  // scheduled change on a GainNode created long before this fade.
+  const start = param.value;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(start, now);
+  param.linearRampToValueAtTime(value, now + FADE_S);
+}
 
 export class VenueAudio {
   /**
@@ -31,9 +40,12 @@ export class VenueAudio {
     this.pending = new Map();
     this.nextId = 1;
     this.cache = new Map();
-    this.current = null; // { key, convolver, gain, info }
+    this.paths = new Set();
+    this.current = null;
+    this.desiredKey = null;
+    this.inFlight = null;
+    this.timer = null;
     this.bypass = false;
-    this.computing = false;
     this.wanted = null;
     this.error = null;
     this.lastComputeMs = null;
@@ -70,19 +82,41 @@ export class VenueAudio {
     };
     if (this.source) this.source.connect(this.input);
     this.input.connect(this.dry).connect(this.limiter).connect(ctx.destination);
-    if (!this.worker) {
-      this.worker = new Worker(new URL("./engine/worker.js", import.meta.url), { type: "module" });
-    }
-    this.worker.onmessage = (event) => this.onWorker(event.data);
-    this.worker.onerror = (event) => {
-      for (const { reject } of this.pending.values()) {
-        reject(new Error(event.message || "the simulation worker failed"));
-      }
-      this.pending.clear();
-    };
-    // A live context may start suspended; an offline one (tests) is rendered later.
+    this.wet = ctx.createGain();
+    this.wet.gain.value = 0;
+    this.wet.connect(this.limiter);
+    // Start dry. Defer worker construction until an uncached request.
     if (ctx.state === "suspended" && ctx instanceof AudioContext) await ctx.resume();
     this.apply(this.settings);
+  }
+
+  get computing() {
+    return !this.closed && !this.error && this.desiredKey !== null &&
+      this.desiredKey !== this.current?.key;
+  }
+
+  ensureWorker() {
+    if (!this.worker) {
+      if (!this.ownWorker) throw new Error("The supplied worker failed. Restart audio.");
+      this.worker = new Worker(new URL("./engine/worker.js", import.meta.url), { type: "module" });
+    }
+    const worker = this.worker;
+    worker.onmessage = (event) => this.onWorker(event.data);
+    worker.onerror = worker.onmessageerror = (event) => {
+      if (worker === this.worker) this.dropWorker(event.message || "The simulation worker failed.");
+    };
+    return worker;
+  }
+
+  dropWorker(reason) {
+    const worker = this.worker;
+    this.worker = null;
+    if (worker) {
+      worker.onmessage = worker.onerror = worker.onmessageerror = null;
+      if (this.ownWorker) worker.terminate();
+    }
+    for (const { reject } of this.pending.values()) reject(new Error(reason));
+    this.pending.clear();
   }
 
   onWorker(message) {
@@ -95,60 +129,74 @@ export class VenueAudio {
 
   ask(request) {
     return new Promise((resolve, reject) => {
+      const worker = this.ensureWorker();
       const id = this.nextId++;
       this.pending.set(id, { resolve, reject });
-      this.worker.postMessage({ id, request });
+      try {
+        worker.postMessage({ id, request });
+      } catch (error) {
+        this.dropWorker(error.message);
+      }
     });
   }
 
-  /** New settings: a new venue if the simulation depends on what changed, else only the level. */
-  apply(settings) {
+  // Record intent immediately. Only the expensive simulation is debounced.
+  // A newer choice can be the currently playing IR, even with an empty queue.
+  apply(settings, delay = 0) {
+    if (this.closed) return;
+    const levelsChanged = settings.trimDb !== this.settings.trimDb ||
+      settings.matchLevel !== this.settings.matchLevel;
     this.settings = settings;
+    if (!this.context || !this.input) return;
+    if (levelsChanged) this.setLevels();
     const request = irRequest(settings, this.context.sampleRate);
     const key = JSON.stringify(request);
-    if (this.current && this.current.key === key) {
-      this.wanted = null;
-      this.setLevels();
-      this.onChange();
-      return;
+    if (key === this.desiredKey && !this.error) return;
+    this.desiredKey = key;
+    this.error = null;
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.wanted = null;
+    if (this.current?.key !== key && this.inFlight !== key) {
+      this.wanted = { key, request };
+      if (delay && !this.cache.has(key)) {
+        this.timer = setTimeout(() => {
+          this.timer = null;
+          this.pump();
+        }, delay);
+      } else {
+        this.pump();
+      }
     }
-    this.wanted = { key, request };
-    this.pump();
+    this.onChange();
   }
 
   async pump() {
-    if (this.computing) return;
-    this.computing = true;
-    try {
-      while (this.wanted && !this.closed) {
-        const { key, request } = this.wanted;
-        this.wanted = null;
-        this.error = null;
-        this.onChange();
-        try {
-          let entry = this.cache.get(key);
-          if (!entry) {
-            const result = await this.ask(request);
-            if (this.closed) return;
-            entry = { buffer: this.bufferOf(result), info: result.reply };
-            this.lastComputeMs = result.ms;
-            this.cache.set(key, entry);
-            while (this.cache.size > CACHE) {
-              this.cache.delete(this.cache.keys().next().value);
-            }
-          } else {
-            // Most recently used last.
-            this.cache.delete(key);
-            this.cache.set(key, entry);
-          }
-          if (!this.wanted) this.install(key, entry);
-        } catch (error) {
-          this.error = String(error?.message || error);
+    if (this.inFlight || this.closed) return;
+    while (this.wanted && !this.timer && !this.closed) {
+      const { key, request } = this.wanted;
+      this.wanted = null;
+      this.inFlight = key;
+      try {
+        let entry = this.cache.get(key);
+        if (!entry) {
+          const result = await this.ask(request);
+          if (this.closed) return;
+          entry = { buffer: this.bufferOf(result), info: result.reply, ms: result.ms };
         }
+        this.cache.delete(key);
+        this.cache.set(key, entry);
+        if (this.cache.size > CACHE) this.cache.delete(this.cache.keys().next().value);
+        if (this.desiredKey === key) {
+          this.install(key, entry);
+          this.lastComputeMs = entry.ms;
+        }
+      } catch (error) {
+        if (!this.closed && this.desiredKey === key) this.error = String(error?.message || error);
+      } finally {
+        this.inFlight = null;
+        if (!this.closed) this.onChange();
       }
-    } finally {
-      this.computing = false;
-      this.onChange();
     }
   }
 
@@ -169,51 +217,55 @@ export class VenueAudio {
     convolver.channelCountMode = "explicit";
     convolver.channelInterpretation = "speakers";
     convolver.buffer = entry.buffer;
-    const gain = ctx.createGain();
-    gain.gain.value = 0;
-    this.input.connect(convolver).connect(gain).connect(this.limiter);
+    // Keep level automation independent of the fade envelope. Trim and
+    // level matching affect both paths while a fade is in progress.
+    const level = ctx.createGain();
+    const fade = ctx.createGain();
     const old = this.current;
-    this.current = { key, convolver, gain, info: entry.info };
+    level.gain.value = this.levelFor(entry.info);
+    fade.gain.value = old ? 0 : 1;
+    this.input.connect(convolver).connect(level).connect(fade).connect(this.wet);
+    this.current = { key, convolver, level, fade, info: entry.info };
+    this.paths.add(this.current);
     if (old) {
       const now = ctx.currentTime;
-      old.gain.gain.cancelScheduledValues(now);
-      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
-      old.gain.gain.linearRampToValueAtTime(0, now + FADE_S);
-      setTimeout(
-        () => {
-          try {
-            this.input.disconnect(old.convolver);
-            old.convolver.disconnect();
-            old.gain.disconnect();
-          } catch {
-            // already gone with the context
-          }
-        },
-        (FADE_S + 0.1) * 1000,
-      );
+      ramp(old.fade.gain, 0, now);
+      ramp(fade.gain, 1, now);
+      // A suspended context does not advance its audio clock.
+      const retire = () => {
+        if (this.closed || ctx.state === "closed") return;
+        if (ctx.currentTime < now + FADE_S) {
+          setTimeout(retire, 150);
+          return;
+        }
+        this.paths.delete(old);
+        this.input.disconnect(old.convolver);
+        old.convolver.disconnect();
+        old.level.disconnect();
+        old.fade.disconnect();
+      };
+      setTimeout(retire, (FADE_S + 0.1) * 1000);
+    } else {
+      this.setBypass(this.bypass);
     }
-    this.setLevels();
+  }
+
+  levelFor(info) {
+    return Math.pow(10, wetGainDb(this.settings, info.level_db) / 20);
   }
 
   setLevels() {
-    const ctx = this.context;
-    const now = ctx.currentTime;
-    const wet = this.current && !this.bypass;
-    const ramp = (param, value) => {
-      param.cancelScheduledValues(now);
-      param.setValueAtTime(param.value, now);
-      param.linearRampToValueAtTime(value, now + FADE_S);
-    };
-    ramp(this.dry.gain, wet ? 0 : 1);
-    if (this.current) {
-      const db = wetGainDb(this.settings, this.current.info.level_db);
-      ramp(this.current.gain.gain, wet ? Math.pow(10, db / 20) : 0);
-    }
+    const now = this.context.currentTime;
+    for (const path of this.paths) ramp(path.level.gain, this.levelFor(path.info), now);
   }
 
   setBypass(on) {
     this.bypass = !!on;
-    this.setLevels();
+    if (!this.wet) return;
+    const wet = this.current && !this.bypass;
+    const now = this.context.currentTime;
+    ramp(this.dry.gain, wet ? 0 : 1, now);
+    ramp(this.wet.gain, wet ? 1 : 0, now);
     this.onChange();
   }
 
@@ -257,7 +309,10 @@ export class VenueAudio {
     this.closed = true;
     this.wanted = null;
     for (const track of this.stream?.getTracks?.() || []) track.stop();
-    if (this.ownWorker && this.worker) this.worker.terminate();
+    clearTimeout(this.timer);
+    this.dropWorker("Audio closed");
+    this.cache.clear();
+    this.paths.clear();
     try {
       if (this.context?.close) await this.context.close();
     } catch {

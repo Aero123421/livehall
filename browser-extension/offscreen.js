@@ -57,7 +57,7 @@ async function handle(message) {
       await stop();
       return status();
     case "settings":
-      if (audio) audio.apply(normalize(message.settings));
+      if (audio) audio.apply(normalize(message.settings), 150);
       return status();
     case "bypass":
       if (audio) audio.setBypass(message.on);

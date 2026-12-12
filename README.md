@@ -66,6 +66,8 @@ Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front
 
 ## Installation & Quick Start
 
+> The new WAV layouts and `--split` option require **v0.6.0 or later**. The installers default to the latest published release. On macOS and Linux, `install.sh` verifies the checksum and runs the downloaded CLI with `--help` before replacing an existing installation.
+
 ### One-Line CLI Install (macOS / Linux / Windows)
 
 No Rust toolchain required — downloads the pre-built binary from [GitHub Releases](https://github.com/Aero123421/livehall/releases) and verifies its SHA-256 checksum:
@@ -80,7 +82,7 @@ curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh
 irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 ```
 
-*(Optional env vars: `LIVEHALL_VERSION=v0.5.1`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
+*(Optional env vars: `LIVEHALL_VERSION=v0.6.0`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
 
 ### Pre-built Binaries (CLI & C/C++ Library)
 
@@ -107,7 +109,7 @@ Or add as a Rust library dependency in `Cargo.toml`:
 
 ```toml
 [dependencies]
-livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.1" }
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.6.0" }
 ```
 
 ### CLI Quick Start
@@ -160,6 +162,28 @@ $B scene --preset arena > my_scene.json
 ```
 
 Run `livehall help` for the complete list of flags (`--pos`, `--yaw`, `--mode`, `--quality`, `--mix`, `--sub-db`, `--temp`, `--humidity`, `--processing`, `--no-towers`, etc.).
+
+### WAV layouts and separate IR paths
+
+`render` and `walk` accept ordinary mono and stereo WAV files. Downmix surround material first. Use `render --in stereo+sub` only for three channels carrying left, right and a separate sub send. This explicitly routes channel three to the subs even on a 3.0 file marked with a centre channel. Conflicting channel masks prompt a warning. A walk preserves `--yaw` throughout. Reduce `--steps` if the file is too short to finish each transition.
+
+```bash
+$B render sends.wav mix.wav --in stereo+sub
+$B render dry.wav stage.wav --out ambisonics --bits 32 --split
+$B ir room.wav --preset club --split
+```
+
+AmbiX uses ACN order (W, Y, Z, X) and SN3D normalization. An IR matrix lists all outputs for each input in turn. Both formats use a zero speaker mask and put the channel order in a WAV INFO comment. Some readers still infer 3.1 or 5.1 from the channel count. Use `--split` with those readers to produce named mono files such as `stage-X.wav` and `room-left-to-right.wav` in place of the combined WAV.
+
+**Separating direct sound, early reflections and late reverb** with `--mix D,R,L` has a limit in small rooms. Modal bass uses the mean of the three dB values, so those components cannot be separated independently at low frequencies. To sum stems back together, use `--geometric-bass` for every stem and the reference IR. Allow for any residual gain from finite mute levels.
+
+```bash
+$B ir direct.wav --preset club --mix 0,-60,-60 --geometric-bass
+$B ir reflections.wav --preset club --mix -60,0,0 --geometric-bass
+$B ir reference.wav --preset club --mix 0,0,0 --geometric-bass
+```
+
+Here each component appears at unity in one file and at −60 dB in the other. Divide the sample-by-sample sum of `direct.wav` and `reflections.wav` by 1.001 to compare it with `reference.wav`.
 
 ---
 
@@ -214,7 +238,7 @@ processor.process(&in_l, &in_r, &mut out_l, &mut out_r);
 controller.set_listener(Vec3::new(3.0, 70.0, 1.6), 30.0)?;
 controller.update(|s| s.mix.late_db = -3.0)?;
 controller.update(|s| s.venue.occupancy = 0.0)?;
-controller.set_master_gain_db(-3.0); // Applied immediately (real-time safe)
+controller.set_master_gain_db(-3.0); // Real-time safe, smoothed from the next block
 ```
 
 For multi-channel layouts, plugin parameters, and state serialization:
@@ -289,29 +313,29 @@ set_scene / set_listener  ──▶  1. Rig & Venue Stage (on venue/rig change) 
 
 ## Built-in Venues
 
-Acoustic measurements at FOH (omnidirectional mic, simulated average over 5 seeds):
+Simulated at FOH with an omnidirectional mic, uncorrelated stereo and Standard quality. Values are the mean of `analyze --seat foh` with seeds 1–5 and occupancy 0 or 1.
 
 | Venue | Capacity / Geometry | Volume | T30 (500 Hz–1 kHz) Empty → Full | T30 (125 Hz, Full) | C80 (1 kHz, Full) |
 |---|---|---:|---:|---:|---:|
-| `jazz-club` | ~80 seated · 9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 18.6 dB |
-| `livehouse` | ~150 · 8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.46 s | 20.7 dB |
-| `club` | ~350 · 14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.80 s | 17.9 dB |
-| `theater` | ~1,200 · 26×36×16 m, raked rear | 14,430 m³ | 1.40 → 1.31 s | 1.96 s | 7.2 dB |
-| `hall` | ~2,000 · 30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.59 s | 14.1 dB |
-| `concert-hall` | ~1,700 · 22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.27 s | 8.5 dB |
-| `church` | ~400 · 16×44×18 m, timber gable roof | 10,560 m³ | 6.87 → 2.86 s | 3.93 s | −0.9 dB |
-| `gym` | ~1,000 · 30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.30 s | 10.1 dB |
-| `warehouse` | ~2,000 · 24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.42 s | 9.6 dB |
-| `tent` | ~8,000 · 50×80 m, 14 m ridge | 42,000 m³ | 2.00 → 1.72 s | 1.77 s | 10.2 dB |
-| `octagon` | ~12,000 · 80 m span, 3 stands + pyramid roof | 110,098 m³ | 2.05 → 1.41 s | 2.65 s | 10.6 dB |
-| `arena` | ~15,000 · 70×100×28 m, 3 stands + 2-plane roof | 159,250 m³ | 2.34 → 1.64 s | 2.89 s | 14.0 dB |
-| `expo` | ~12,000 · 70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.38 s | 4.5 dB |
-| `dome` | ~45,000 · 180×180×40 m, 3 stands + 4-plane roof | 910,800 m³ | 3.84 → 3.69 s | 4.35 s | 8.4 dB |
-| `amphitheatre` | ~3,000 · timber stage shell, benches on a flat floor + concrete rake | Open | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
-| `stadium` | ~60,000 · 150×200 m, 3 stands | Open | 2.45 → 2.57 s* | 2.22 s | 14.3 dB |
-| `outdoor` | Roofed stage + open lawn | Open | 0.82 → 0.82 s* | 1.10 s | 21.7 dB |
+| `jazz-club` | ~80 seated · 9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 19.4 dB |
+| `livehouse` | ~150 · 8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.46 s | 21.3 dB |
+| `club` | ~350 · 14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.80 s | 18.5 dB |
+| `theater` | ~1,200 · 26×36×16 m, raked rear | 14,430 m³ | 1.40 → 1.31 s | 1.96 s | 7.7 dB |
+| `hall` | ~2,000 · 30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.59 s | 14.7 dB |
+| `concert-hall` | ~1,700 · 22×46×18 m | 18,216 m³ | 2.18 → 2.01 s | 2.27 s | 9.0 dB |
+| `church` | ~400 · 16×44×18 m, timber gable roof | 10,560 m³ | 6.87 → 2.86 s | 3.93 s | −0.5 dB |
+| `gym` | ~1,000 · 30×42×12 m | 15,120 m³ | 1.77 → 1.32 s | 2.30 s | 10.8 dB |
+| `warehouse` | ~2,000 · 24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.42 s | 10.0 dB |
+| `tent` | ~8,000 · 50×80 m, 14 m ridge | 42,000 m³ | 2.00 → 1.72 s | 1.76 s | 10.7 dB |
+| `octagon` | ~12,000 · 80 m span, 3 stands + pyramid roof | 110,098 m³ | 2.04 → 1.41 s | 2.66 s | 11.3 dB |
+| `arena` | ~15,000 · 70×100×28 m, 3 stands + 2-plane roof | 159,250 m³ | 2.34 → 1.64 s | 2.89 s | 14.6 dB |
+| `expo` | ~12,000 · 70×130×18 m | 163,800 m³ | 4.00 → 2.89 s | 4.40 s | 5.3 dB |
+| `dome` | ~45,000 · 180×180×40 m, 3 stands + 4-plane roof | 910,800 m³ | 3.84 → 3.69 s | 4.35 s | 9.0 dB |
+| `amphitheatre` | ~3,000 · timber stage shell, benches on a flat floor + concrete rake | Open | 0.94 → 0.88 s* | 0.88 s | 15.9 dB |
+| `stadium` | ~60,000 · 150×200 m, 3 stands | Open | 2.45 → 2.57 s* | 2.22 s | 15.0 dB |
+| `outdoor` | Roofed stage + open lawn | Open | 0.82 → 0.82 s* | 1.10 s | 22.3 dB |
 
-*\*For open-air venues, T30 reflects weak distant-surface decay rather than diffuse reverberation (1 kHz EDT: 0.04 s outdoor, 0.06 s amphitheatre, 0.13 s stadium).*
+*\*For open-air venues, T30 reflects weak distant-surface decay rather than diffuse reverberation (1 kHz EDT: 0.04 s outdoor, 0.07 s amphitheatre, 0.13 s stadium).*
 
 ---
 
@@ -329,7 +353,7 @@ Measured on a 2-vCPU cloud VM at **48 kHz, 128-sample blocks** (2.667 ms budget 
 
 Each value is the smaller of two runs. The VM is shared with other workloads, so the same measurement moves by tens of percent from one session to the next: the audio CPU of these venues has read between 1.3% and 2.5% of one core. Physics recomputation runs asynchronously on a worker thread and never stalls audio callbacks.
 
-`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **218 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
+`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
 
 ---
 

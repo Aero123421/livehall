@@ -32,6 +32,14 @@
   "status_computing": {
     "message": "Computing the venue… (original sound until it is ready)"
   },
+  "status_switching": {
+    "message": "Calculating… Still playing $v$",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
   "status_ready": {
     "message": "Venue ready ($v$ s to compute)",
     "placeholders": {

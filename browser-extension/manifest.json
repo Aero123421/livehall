@@ -3,7 +3,7 @@
   "name": "__MSG_ext_name__",
   "short_name": "livehall",
   "description": "__MSG_ext_description__",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "default_locale": "en",
   "minimum_chrome_version": "116",
   "homepage_url": "https://github.com/Aero123421/livehall",

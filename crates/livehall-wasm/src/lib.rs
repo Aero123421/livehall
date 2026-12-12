@@ -71,6 +71,7 @@ fn catalog() -> Result<Value, String> {
                 Ok(notes) => json!({
                     "ok": true,
                     "summary": fitted.rig.summary(),
+                    "sub_level_db": fitted.rig.tuning.sub_level_db,
                     "notes": notes,
                 }),
                 Err(e) => json!({ "ok": false, "error": e.0 }),

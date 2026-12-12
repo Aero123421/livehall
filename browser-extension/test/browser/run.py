@@ -11,7 +11,7 @@
 
     pip install playwright
     python3 -m playwright install chromium
-    python3 browser-extension/test/browser/run.py
+    python3 browser-extension/test/browser/run.py  # --offline-only skips tab capture
 
 Runs in the Chromium that Playwright installs, or in the browser at $CHROME
 (a Chromium or Chrome for Testing: the branded Google Chrome no longer loads
@@ -77,6 +77,55 @@ def offline(p, base):
     check(r["peak"] > 0.5 * CEILING, "… and is not simply turned down")
     r = run({"venue": "club"}, "compare")
     check(r["worst"] < 1e-7, f"compare plays the input unchanged (differs by {r['worst']:.1e})")
+    minimum, final = page.evaluate("window.fadeTest()")
+    check(minimum > 0.0499 and abs(final - 0.0561) < 0.0002,
+          f"trim during a venue fade has no dip (min {minimum:.5f}, final {final:.5f})")
+    page.route("**/engine/worker.js", lambda route: route.fulfill(status=503, body="unavailable"), times=1)
+    recovery = page.evaluate("window.workerRecovery()")
+    check(recovery["failed"] and recovery["recovered"], "the next venue starts a new worker after a script load error")
+    check(recovery["rejected"] and recovery["cleared"], "a bad venue leaves the worker usable and a valid choice clears its error")
+    check(recovery["latest"], "a late worker result cannot override a return to the playing venue")
+
+    # Exercise the actual popup DOM and catalog without tab capture. Only
+    # the Chrome extension APIs are stand-ins in this part of the test.
+    panel = browser.new_page()
+    panel.add_init_script("""
+        window.sent = [];
+        window.playing = {running: true, tabId: 1, computing: true,
+            baseLatencyMs: 3, lookaheadMs: 5, outputLatencyMs: 4};
+        Object.assign(window.chrome, {
+            i18n: {getMessage: (key, args) => [key, ...(args || [])].join(' '), getUILanguage: () => 'en'},
+            storage: {local: {get: async () => ({settings: {venue: 'club'}})}},
+            tabs: {query: async () => [{id: 1}]},
+            runtime: {
+                getURL: path => new URL(path, location.href).href,
+                sendMessage: async msg => {
+                    if (msg.type === 'status') return window.playing;
+                    window.sent.push(structuredClone(msg));
+                    return {saved: true};
+                },
+            },
+        });
+    """)
+    panel.goto(f"{base}/popup.html")
+    panel.wait_for_function("document.querySelector('#status').textContent.includes('status_computing')")
+    initial = panel.inner_text("#status")
+    panel.evaluate("""window.playing.venue = {label: 'club @ foh', levelDb: 0, wetGainDb: 0,
+        seconds: 2, directArrivalMs: 40, trimmedMs: 32}""")
+    panel.wait_for_function("document.querySelector('#status').textContent.includes('status_switching club @ foh')")
+    check("status_computing" in initial and "status_switching club @ foh" in panel.inner_text("#status"),
+          "the popup distinguishes first calculation from switching away from a playing venue")
+    for rig, expected in [("column", "+5"), ("distributed", "+5"), ("", "+7")]:
+        panel.select_option("#rig", rig)
+        check(panel.inner_text("#sub-value").startswith(expected + " "), f"{rig or 'default'} sub level {expected}")
+    sent = panel.evaluate("""() => {
+        const v = document.querySelector('#venue');
+        v.value = 'hall';
+        v.dispatchEvent(new Event('change'));
+        return window.sent.at(-1);
+    }""")
+    check(sent["target"] == "background" and sent["type"] == "settings" and sent["settings"]["venue"] == "hall",
+          "the popup hands off its selection before the change event returns")
     browser.close()
 
 
@@ -138,6 +187,24 @@ def extension(p, base):
     check(s["baseLatencyMs"] > 0 and s["lookaheadMs"] > 1, "the delays are reported")
     check(badge() == "ON", "the toolbar button shows ON")
 
+    # No timer in the popup may be needed for delivery.
+    panel.evaluate("""() => {
+        const v = document.querySelector('#venue');
+        v.value = 'livehouse';
+        v.dispatchEvent(new Event('change'));
+    }""")
+    panel.close()
+    # Read the stored selection once delivery has completed.
+    end = time.time() + 5
+    while time.time() < end and sw("async () => (await chrome.storage.local.get('settings')).settings?.venue") != "livehouse":
+        time.sleep(0.05)
+    panel = ctx.new_page()
+    panel.goto(f"chrome-extension://{ext_id}/popup.html")
+    panel.locator('#venue option[value="livehouse"]').wait_for(state="attached")
+    s = wait(lambda s: (s.get("venue") or {}).get("label") == "livehouse @ foh" and not s.get("computing"))
+    check((s.get("venue") or {}).get("label") == "livehouse @ foh" and panel.input_value("#venue") == "livehouse",
+          "closing the popup immediately keeps the selected and playing venue in sync")
+
     send({"target": "offscreen", "type": "settings", "settings": {"venue": "arena", "seat": "back", "rig": "lcr"}})
     s = wait(lambda s: (s.get("venue") or {}).get("label") == "arena + lcr @ back" and not s.get("computing"))
     check((s.get("venue") or {}).get("label") == "arena + lcr @ back", "another venue, seat and rig replace the first")
@@ -178,6 +245,10 @@ def extension(p, base):
     until("document.querySelector('#venue').options.length > 0")
     check(panel.locator("#venue option").count() == 17, "the popup lists the 17 venues")
     check(panel.locator("#rig option").count() == 19, "… and the venue's own rig plus 18 others")
+    panel.select_option("#venue", "club")
+    for rig, expected in [("column", "+5"), ("distributed", "+5"), ("", "+7")]:
+        panel.select_option("#rig", rig)
+        check(panel.inner_text("#sub-value").startswith(expected + " "), f"{rig or 'default'} sub level {expected}")
     panel.select_option("#venue", "jazz-club")
     panel.click("summary")
     panel.select_option("#quality", "draft")
@@ -203,7 +274,8 @@ def main():
     base = f"http://127.0.0.1:{server.server_address[1]}"
     with sync_playwright() as p:
         offline(p, base)
-        extension(p, base)
+        if "--offline-only" not in sys.argv:
+            extension(p, base)
     server.shutdown()
     if failures:
         sys.exit(f"{len(failures)} check(s) failed")

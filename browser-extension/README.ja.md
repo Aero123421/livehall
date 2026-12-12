@@ -29,7 +29,7 @@ git sparse-checkout set browser-extension
 
 ## 使い方
 
-音を鳴らしているタブを開き、livehall のボタンを押して **このタブで ON にする** を押します。会場の計算が終わるまでの2〜3秒は原音がそのまま流れ、終わると会場の音に切り替わります。処理中はツールバーのボタンに **ON** と出ます。処理できるのは一度に1つのタブで、別のタブで ON にするとそちらに移ります。`Alt+Shift+L` で、ポップアップを開かずに手前のタブを ON / OFF できます。
+音を鳴らしているタブを開き、livehall のボタンを押して **このタブで ON にする** を押します。初回の計算中は原音が流れ、会場の切り替え中は直前の会場の音が続きます。計算が終わると新しい会場へクロスフェードします。処理中はツールバーのボタンに **ON** と出ます。処理できるのは一度に1つのタブで、別のタブで ON にするとそちらに移ります。`Alt+Shift+L` で、ポップアップを開かずに手前のタブを ON / OFF できます。
 
 | 項目 | 内容 |
 |---|---|
@@ -37,7 +37,7 @@ git sparse-checkout set browser-extension
 | 席 | 最前列、PA 卓の前（FOH）、中央、後方、サイド、スタンド席 |
 | スピーカー構成 | 会場の標準、または会場に合わせて組まれる18種類 |
 | 聴き方 | ヘッドホン（バイノーラル）、スピーカー（ステレオ）、ほかマイク4種 |
-| サブ（低音） | サブの量（中高域との差）。会場の値（+7 dB）から −9〜+9 dB |
+| サブ（低音） | サブの量（中高域との差）。選んだ構成の基準値（通常 +7 dB、`column` と `distributed` は +5 dB）から −9〜+9 dB |
 | 音量 | 会場を通したあとの音量、−24〜+12 dB |
 | 音量を原音にそろえる | オフ：会場そのままの音量（原音より数 dB 小さい）。オン：ピンクノイズに近い音源で原音と同じ大きさ |
 | 比較：原音を聴く | 処理していない音に切り替えて聴き比べる |
@@ -58,6 +58,7 @@ git sparse-checkout set browser-extension
        engine/livehall.wasm（ワーカー内）：会場・席・リグ → インパルス応答
 ```
 
+- ポップアップをすぐ閉じても、バックグラウンドが設定の保存と受け渡しを続けます。短時間に切り替えたときは最後の選択だけが反映されます。音量は切り替え中も調整できます。計算用の Worker が停止した場合は、次の計算時に起動し直します。
 - `engine/livehall.wasm` は `crates/livehall-wasm` です。音響のクレートに、JSON で要求を受ける口を付けたものです。会場、席、スピーカー構成、聴き方、サブの量、客入り、頭の向きを変えると計算し直します（試したマシンで1〜3秒）。直近6つの結果は持っているので、戻すのは一瞬です。
 - 畳み込みはブラウザの `ConvolverNode` が行います（左→左、左→右、右→左、右→右の4本）。遅れは足しません。
 - リミッター（`engine/limiter-core.js`）は、オーディオスレッドで動く先読みピークリミッターです。
@@ -93,6 +94,7 @@ git sparse-checkout set browser-extension
 node --test "browser-extension/test/*.test.mjs"          # モジュール、設定、リミッター
 LIVEHALL_CLI=target/release/livehall node --test "browser-extension/test/*.test.mjs"   # ネイティブ版との比較も
 pip install playwright && python3 -m playwright install chromium
+python3 browser-extension/test/browser/run.py --offline-only  # 音声、Worker の復旧、拡張 API を模したポップアップ
 python3 browser-extension/test/browser/run.py           # Chromium に拡張機能を読み込んで
 ```
 

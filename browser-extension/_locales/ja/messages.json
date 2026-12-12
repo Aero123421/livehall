@@ -32,6 +32,14 @@
   "status_computing": {
     "message": "会場を計算しています…（できるまでは原音）"
   },
+  "status_switching": {
+    "message": "計算中… 現在は $v$ の音を再生中",
+    "placeholders": {
+      "v": {
+        "content": "$1"
+      }
+    }
+  },
   "status_ready": {
     "message": "会場の準備完了（計算 $v$ 秒）",
     "placeholders": {

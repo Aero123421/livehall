@@ -89,10 +89,13 @@ def offline(p, base):
     # Exercise the actual popup DOM and catalog without tab capture. Only
     # the Chrome extension APIs are stand-ins in this part of the test.
     panel = browser.new_page()
+    panel.on("pageerror", lambda e: print("popup error:", e, flush=True))
     panel.add_init_script("""
         window.sent = [];
         window.playing = {running: true, tabId: 1, computing: true,
             baseLatencyMs: 3, lookaheadMs: 5, outputLatencyMs: 4};
+        // Headless Shell can omit the chrome namespace entirely.
+        window.chrome ??= {};
         Object.assign(window.chrome, {
             i18n: {getMessage: (key, args) => [key, ...(args || [])].join(' '), getUILanguage: () => 'en'},
             storage: {local: {get: async () => ({settings: {venue: 'club'}})}},

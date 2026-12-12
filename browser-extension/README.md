@@ -29,7 +29,7 @@ Nothing has to be built: the folder contains the WebAssembly module (`engine/liv
 
 ## Use it
 
-Open the tab that plays the sound, click the livehall button and press **Turn on for this tab**. The original sound keeps playing for the two or three seconds the venue takes to compute, then the venue fades in. The toolbar button shows **ON** while a tab is processed. One tab at a time; switching another tab on moves it there. `Alt+Shift+L` switches the tab in front on and off without opening the popup.
+Open the tab that plays the sound, click the livehall button and press **Turn on for this tab**. The original sound plays during the first calculation. When switching venues, the previous venue keeps playing until the new one fades in. The toolbar button shows **ON** while a tab is processed. One tab at a time; switching another tab on moves it there. `Alt+Shift+L` switches the tab in front on and off without opening the popup.
 
 | Control | What it does |
 |---|---|
@@ -37,7 +37,7 @@ Open the tab that plays the sound, click the livehall button and press **Turn on
 | Seat | Front row, mixing desk (FOH), middle, back, side, stands |
 | PA system | The venue's own rig, or one of 18 others fitted to the venue |
 | Listening on | Headphones (binaural) or speakers (stereo), and four microphone set-ups |
-| Subwoofers | The level of the subs relative to the tops: the venue's value (+7 dB) −9 … +9 dB |
+| Subwoofers | The level of the subs relative to the tops: −9 … +9 dB relative to the rig's tuning (+7 dB normally, +5 dB for `column` and `distributed`) |
 | Volume | −24 … +12 dB after the venue |
 | Match the loudness of the original | Off: the venue at its own level, which is a few dB below the original. On: as loud as the original for a programme with a pink spectrum |
 | Compare: original sound | Plays the unprocessed sound, to compare |
@@ -58,6 +58,7 @@ tab audio ──► ┬─ original ──────────────�
         engine/livehall.wasm (in a worker): venue, seat, rig → impulse responses
 ```
 
+- The background script saves and forwards settings even if you close the popup immediately. Only the latest selection takes effect. You can adjust volume through a transition. If the worker fails, the next calculation starts a new one.
 - `engine/livehall.wasm` is `crates/livehall-wasm`: the acoustics crate behind a JSON request interface. A change of venue, seat, rig, listening mode, sub level, audience or head direction is a new simulation (1 to 3 seconds on the machines it was tried on); the last six results are kept, so going back is immediate.
 - The convolution is the browser's own `ConvolverNode` with the four responses left→left, left→right, right→left, right→right. It adds no delay.
 - The limiter (`engine/limiter-core.js`) is a look-ahead peak limiter on the audio thread.
@@ -72,6 +73,8 @@ Tested automatically (`.github/workflows/extension.yml`, whenever the engine or 
 - The WebAssembly module gives the same impulse responses as the native command-line tool: three venue, seat and rig combinations, equal to better than −100 dB relative to the peak (`test/engine.test.mjs`). In the engine, the code path without threads that the module uses gives byte-identical responses to the threaded one.
 - In Chrome, the audio path rendered offline is the input convolved with the engine's responses, delayed by the limiter's 64 samples and nothing else (error below −130 dB); loud noise stays under the ceiling; "compare" passes the input unchanged (`test/browser/run.py`).
 - In Chrome with the extension loaded: a tab playing a tone is captured, its sound arrives, a venue is computed and replaced by another, an impossible request is reported while the last venue keeps playing, switching off and closing the tab put everything away, and the popup's button switches on and off.
+- When the popup closes immediately after a selection, reopening it shows the same venue that plays on the captured tab. The sub level follows the selected rig.
+- The offline Chrome tests check that increasing volume during a crossfade causes no dip, a delayed result cannot override the latest choice, and selecting another venue recovers from a failed worker download. `test/audio.test.mjs` also covers changes made while tab capture starts.
 - The limiter: no output sample above the ceiling for any input, no jump in gain (`test/limiter.test.mjs`).
 
 Not tested:
@@ -93,6 +96,7 @@ Known limits:
 node --test "browser-extension/test/*.test.mjs"          # module, settings, limiter
 LIVEHALL_CLI=target/release/livehall node --test "browser-extension/test/*.test.mjs"   # … and against the native build
 pip install playwright && python3 -m playwright install chromium
+python3 browser-extension/test/browser/run.py --offline-only  # audio, worker recovery and popup with simulated extension APIs
 python3 browser-extension/test/browser/run.py           # in Chromium, with the extension loaded
 ```
 

@@ -396,8 +396,12 @@ impl Convolver {
         self.written = 0;
         self.q = 0;
         self.blocks = 0;
-        if self.swap != Swap::Idle {
-            // Abort a swap in progress: finish it instantly.
+        // With no input history to preserve, even a response offered
+        // before the first major boundary can be made active immediately.
+        if let Some(ir) = self.pending.take() {
+            debug_assert!(self.swap == Swap::Idle && self.retired.is_none());
+            self.retired = self.sets[self.cur].replace(ir);
+        } else if self.swap != Swap::Idle {
             self.finish_swap();
         }
     }

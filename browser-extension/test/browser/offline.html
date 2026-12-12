@@ -26,6 +26,42 @@
     }
   }
 
+  // The test server fails the first request for the worker script.
+  window.workerRecovery = async () => {
+    const context = new OfflineAudioContext(2, FS, FS);
+    const settings = (venue) => normalize({ venue, quality: "draft" });
+    const audio = new VenueAudio(null, settings("hall"), { context });
+    const settle = async () => {
+      const end = performance.now() + 30000;
+      while (audio.computing || audio.inFlight) {
+        if (performance.now() > end) throw new Error("worker stalled");
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    try {
+      await audio.start();
+      await settle();
+      const failed = !!audio.error && !audio.worker && !audio.pending.size;
+      audio.apply(settings("club"));
+      await settle();
+      const first = audio.current;
+      const recovered = !!first && first.info.label === "club @ foh" && !audio.error;
+      const worker = audio.worker;
+      audio.apply(settings("moon"));
+      await settle();
+      const rejected = !!audio.error && audio.current === first && audio.worker === worker;
+      audio.apply(settings("club"));
+      const cleared = !audio.error && !audio.computing;
+      audio.apply(settings("hall"));
+      audio.apply(settings("club"));
+      await settle();
+      return { failed, recovered, rejected, cleared,
+        latest: audio.current === first && !audio.error && !audio.pending.size };
+    } finally {
+      await audio.close();
+    }
+  };
+
   window.run = async (stored, kind) => {
     const ctx = new OfflineAudioContext(2, FS * SECONDS, FS);
     const settings = normalize(stored);
@@ -99,6 +135,39 @@
       }
     }
     return result;
+  };
+  // Switch between identical IRs. Only the requested +1 dB trim
+  // should be audible while the old and new paths overlap.
+  window.fadeTest = async () => {
+    const ctx = new OfflineAudioContext(2, FS, FS);
+    const audio = new VenueAudio(null, normalize({}), { context: ctx });
+    audio.ask = async () => ({ reply: { level_db: 0 }, ms: 0,
+      channels: 4, frames: 1, audio: Float32Array.of(0.25, 0, 0, 0.25) });
+    await audio.start();
+    const tone = ctx.createOscillator();
+    tone.frequency.value = 1000;
+    const source = ctx.createGain();
+    source.gain.value = 0.2;
+    tone.connect(source).connect(audio.input);
+    tone.start();
+    const changing = ctx.suspend(0.3).then(async () => {
+      audio.apply(normalize({ venue: "arena" }));
+      await Promise.resolve();
+      await ctx.resume();
+    });
+    const trim = ctx.suspend(0.35).then(async () => {
+      audio.apply(normalize({ venue: "arena", trimDb: 1 }));
+      await ctx.resume();
+    });
+    const out = await ctx.startRendering();
+    await Promise.all([changing, trim]);
+    const data = out.getChannelData(0);
+    const peaks = [];
+    for (let i = 0.28 * FS; i < 0.6 * FS; i += 480) {
+      peaks.push(Math.max(...data.subarray(i, i + 480)));
+    }
+    await audio.close();
+    return [Math.min(...peaks), peaks.at(-1)];
   };
   window.ready = true;
 </script>

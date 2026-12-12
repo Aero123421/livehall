@@ -1367,19 +1367,13 @@ fn build_geo_stage_with(
         .map(|(_, e)| arrival(e))
         .chain(rig.subs.iter().map(sub_arrival))
         .fold(f64::INFINITY, f64::min);
-    // The image-source window must contain the direct sound of every array
-    // (delay towers arrive late for listeners near the stage).
-    let latest_direct = rig
-        .arrays
+    // Quality limits the reflections. Direct paths must survive, including
+    // a delayed sub at the opposite end of a wide array.
+    let latest_direct = tops
         .iter()
-        .map(|a| a.elements.iter().map(arrival).fold(f64::INFINITY, f64::min))
-        .chain(std::iter::once(
-            rig.subs
-                .iter()
-                .map(sub_arrival)
-                .fold(f64::INFINITY, f64::min),
-        ))
-        .fold(0.0, f64::max);
+        .map(|(_, e)| arrival(e))
+        .chain(rig.subs.iter().map(sub_arrival))
+        .fold(t_first, f64::max);
     let early_end = (t_first + rs.early_len).max(latest_direct + 0.05);
     let max_time = (t_first + set.max_ir_seconds).max(early_end + 0.5);
 
@@ -1993,20 +1987,23 @@ fn synthesize_parts(
         .collect();
     let weight = late_weight(rs, listener.position);
     let mut h = if with_late {
-        late::synthesize(&LateInput {
-            fs,
-            len: total,
-            t0,
-            band_centers: &rs.oct.centers,
-            envelopes: &gs.envelopes,
-            bin_dt: BIN_DT,
-            mix: &mix_m,
-            air_m: &air_m,
-            weight: Some(&weight),
-            c,
-            diffuse,
-            seed: seed ^ 0x1A7E,
-        })
+        late::synthesize_with_sub(
+            &LateInput {
+                fs,
+                len: total,
+                t0,
+                band_centers: &rs.oct.centers,
+                envelopes: &gs.envelopes,
+                bin_dt: BIN_DT,
+                mix: &mix_m,
+                air_m: &air_m,
+                weight: Some(&weight),
+                c,
+                diffuse,
+                seed: seed ^ 0x1A7E,
+            },
+            Some(rig.arrays.len()),
+        )
     } else {
         let z = || vec![0.0; total];
         [[z(), z()], [z(), z()]]
@@ -2200,5 +2197,30 @@ pub fn receiver_by_name(name: &str) -> Option<ReceiverKind> {
         "ab" => Some(ReceiverKind::ab()),
         "blumlein" => Some(ReceiverKind::blumlein()),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn far_sub_direct_path_survives_the_draft_window() {
+        let mut s = crate::presets::preset("club").unwrap();
+        s.quality = crate::Quality::Draft;
+        let mut rs = build_rig_stage(&s, 48000., 0).unwrap();
+        let pos = s.listener.position;
+        let last = rs.rig.subs.len() - 1;
+        assert!(last > 0);
+        for delay in [0., 0.16] {
+            rs.rig.subs[last].delay = delay;
+            let gs = build_geo_stage(&rs, pos, s.seed, 0).unwrap();
+            for i in 0..=last {
+                assert!(gs
+                    .sub_paths
+                    .iter()
+                    .any(|p| p.source as usize == i && p.order == 0));
+            }
+        }
     }
 }

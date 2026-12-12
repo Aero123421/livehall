@@ -1,6 +1,6 @@
 // The popup: choose the venue, seat, PA system and listening mode, switch the
 // tab on and off, and read the delay and the limiter.
-import { DEFAULTS, load, normalize, save } from "./settings.js";
+import { DEFAULTS, load, normalize } from "./settings.js";
 
 const $ = (id) => document.getElementById(id);
 const t = (key, ...args) => chrome.i18n.getMessage(key, args.map(String)) || key;
@@ -68,13 +68,14 @@ function showSettings() {
   $("yaw").value = String(settings.yawDeg);
   $("match").checked = settings.matchLevel;
   const venue = venueOf(settings.venue);
+  const fit = settings.rig ? venue.rigs[settings.rig] : null;
+  const sub = fit?.sub_level_db ?? venue.sub_level_db;
   $("sub-value").textContent =
-    `${signed(venue.sub_level_db + settings.subOffsetDb)} ${t("unit_db")} (${signed(settings.subOffsetDb)})`;
+    `${signed(sub + settings.subOffsetDb)} ${t("unit_db")} (${signed(settings.subOffsetDb)})`;
   $("trim-value").textContent = `${signed(settings.trimDb)} ${t("unit_db")}`;
   $("yaw-value").textContent = `${signed(settings.yawDeg)}°`;
   $("venue-hint").textContent =
     `${venue.title} · ${t("reverb_time", venue.t_mid_s.toFixed(1))}`;
-  const fit = settings.rig ? venue.rigs[settings.rig] : null;
   $("rig-hint").textContent = fit
     ? [fit.summary, ...(fit.notes || [])].join(" · ")
     : venue.rig;
@@ -101,6 +102,7 @@ function showStatus() {
   else if (!status.running) line = t("status_off");
   else if (status.state === "suspended") line = t("status_suspended");
   else if (status.bypass) line = t("status_bypass");
+  else if (status.computing && status.venue) line = t("status_switching", status.venue.label);
   else if (status.computing || !status.venue) line = t("status_computing");
   else line = t("status_ready", ((status.computeMs || 0) / 1000).toFixed(1));
   if (elsewhere && !busy) line = `${t("status_other_tab")} · ${line}`;
@@ -157,23 +159,18 @@ async function refresh() {
   showStatus();
 }
 
-let pendingApply = null;
-
-function changed(recompute = true) {
+function changed() {
   settings = normalize(settings);
   showSettings();
-  save(settings);
-  clearTimeout(pendingApply);
-  pendingApply = setTimeout(
-    async () => {
-      if (!status.running) return;
-      lastError = null;
-      const answer = await ask("offscreen", { type: "settings", settings });
-      if (answer) status = answer;
+  lastError = null;
+  // Hand off synchronously, before the popup can disappear. The background
+  // owns persistence and the audio page coalesces expensive IR changes.
+  ask("background", { type: "settings", settings }).then((answer) => {
+    if (answer?.error) {
+      lastError = answer.error;
       showStatus();
-    },
-    recompute ? 250 : 30,
-  );
+    }
+  });
 }
 
 async function toggle() {
@@ -192,7 +189,6 @@ async function toggle() {
         type: "start",
         tabId: tab.id,
         streamId,
-        settings,
       });
       status = answer || { running: false, tabId: null, error: "no answer" };
       if (status.error) lastError = status.error;
@@ -211,7 +207,7 @@ function bind() {
     $(id).addEventListener("change", () => {
       settings[field] = parse($(id).value);
       if (after) after();
-      changed(true);
+      changed();
     });
   };
   select("venue", "venue", (x) => x, fillRigs);
@@ -220,18 +216,18 @@ function bind() {
   select("mode", "mode");
   select("quality", "quality");
   select("occupancy", "occupancy", Number);
-  const slider = (id, field, recompute) => {
+  const slider = (id, field) => {
     $(id).addEventListener("input", () => {
       settings[field] = Number($(id).value);
-      changed(recompute);
+      changed();
     });
   };
-  slider("sub", "subOffsetDb", true);
-  slider("yaw", "yawDeg", true);
-  slider("trim", "trimDb", false);
+  slider("sub", "subOffsetDb");
+  slider("yaw", "yawDeg");
+  slider("trim", "trimDb");
   $("match").addEventListener("change", () => {
     settings.matchLevel = $("match").checked;
-    changed(false);
+    changed();
   });
   $("bypass").addEventListener("change", async () => {
     const answer = await ask("offscreen", { type: "bypass", on: $("bypass").checked });
@@ -241,7 +237,7 @@ function bind() {
   $("reset").addEventListener("click", () => {
     settings = { ...DEFAULTS };
     fillRigs();
-    changed(true);
+    changed();
   });
   $("toggle").addEventListener("click", toggle);
 }

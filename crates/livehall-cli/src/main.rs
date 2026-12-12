@@ -1,24 +1,26 @@
 //! `livehall` command-line tool.
 
-/// `println!` that ends the program quietly when nobody reads the output any
-/// more (`livehall rig throw | head`); the one of the standard library
-/// panics on a closed pipe.
+// A downstream command like head can close its pipe early. Other I/O
+// failures must be visible to callers redirecting JSON or CSV output.
+fn stdout_result(result: std::io::Result<()>) {
+    if let Err(error) = result {
+        if error.kind() == std::io::ErrorKind::BrokenPipe {
+            std::process::exit(0);
+        }
+        eprintln!("error writing stdout: {error}");
+        std::process::exit(2);
+    }
+}
 macro_rules! println {
     ($($arg:tt)*) => {{
         use std::io::Write;
-        if writeln!(std::io::stdout(), $($arg)*).is_err() {
-            std::process::exit(0);
-        }
+        stdout_result(writeln!(std::io::stdout(), $($arg)*));
     }};
 }
-
-/// As `println!` above, without the line end.
 macro_rules! print {
     ($($arg:tt)*) => {{
         use std::io::Write;
-        if write!(std::io::stdout(), $($arg)*).is_err() {
-            std::process::exit(0);
-        }
+        stdout_result(write!(std::io::stdout(), $($arg)*));
     }};
 }
 
@@ -84,6 +86,8 @@ SCENE OPTIONS
   --mode MODE         binaural (headphones) | stereo (ORTF) | xy | ab | blumlein | omni
   --quality Q         draft | standard | high                     (default standard)
   --mix D,R,L         dB for direct sound, early reflections, late reverb
+                      Modal bass uses the mean dB. To sum separate stems use
+                      --geometric-bass on every stem and the reference IR.
   --sub-db DB         subwoofer level relative to flat (default +7)
   --occupancy 0..1    share of the audience that is there: 0 = the empty venue
                       (a sound check; how room acoustics are measured), 1 = full
@@ -107,6 +111,9 @@ VENUES AND CHANNELS
   --venue FILE        a venue pack (JSON) instead of a preset
   --venue-dir DIR     more venue packs for --preset (also: env LIVEHALL_VENUES)
   --in LAYOUT         render/ir: mono | stereo | stereo+sub (left, right, sub send)
+                      Three-channel input requires explicit --in stereo+sub.
+  --split             render/ir: write named mono files instead of one WAV,
+                      e.g. room-left-to-right.wav for ir room.wav --split
   --out LAYOUT        render/ir: receiver (2 ch, see --mode) | mono | ambisonics
                       (first order, AmbiX: W Y Z X)
 
@@ -119,7 +126,7 @@ OTHER OPTIONS
            most of the level; the limiter then works on the loudest hits only),
            --old-limiter limits as versions up to 0.4.1 did (to compare),
            --no-limiter leaves it as it is.
-  walk:    --from SEAT --to SEAT --steps N, and the options of render
+  walk:    --from SEAT --to SEAT --steps N, mono/stereo WAV only
   map:     --band HZ (default 1000)
   bench:   --seconds S (default 20)  --block N (default 128)
   analyze: --mono (mono signal on both hangs instead of uncorrelated L/R)  --json
@@ -132,7 +139,8 @@ struct Args {
     flags: Vec<String>,
 }
 
-const SWITCHES: [&str; 13] = [
+const SWITCHES: [&str; 14] = [
+    "split",
     "version",
     "limiter",
     "old-limiter",
@@ -208,6 +216,9 @@ fn parse(argv: Vec<String>) -> Result<Args, String> {
         } else {
             a.pos.push(x);
         }
+    }
+    if matches!(a.pos.first().map(String::as_str), Some("scene")) && a.pos.len() > 1 {
+        return Err("unexpected argument to scene. Use livehall scene --preset <venue>".into());
     }
     Ok(a)
 }
@@ -288,14 +299,11 @@ fn rig_pack(a: &Args, name: &str) -> Result<RigPack, String> {
         .ok_or_else(|| format!("unknown rig '{name}' (try: livehall rigs)"))
 }
 
-/// `--in` / `--out`; without `--in` the layout follows the number of
-/// channels of the input file (`channels`).
-fn layouts(a: &Args, channels: Option<usize>) -> Result<(InputLayout, OutputLayout), String> {
-    let inputs = match (a.get("in"), channels) {
-        (Some(name), _) => InputLayout::parse(name)
+fn layouts(a: &Args) -> Result<(InputLayout, OutputLayout), String> {
+    let inputs = match a.get("in") {
+        Some(name) => InputLayout::parse(name)
             .ok_or_else(|| format!("unknown input layout '{name}' (mono, stereo, stereo+sub)"))?,
-        (None, Some(3)) => InputLayout::StereoSub,
-        _ => InputLayout::Stereo,
+        None => InputLayout::Stereo,
     };
     let outputs = match a.get("out") {
         Some(name) => OutputLayout::parse(name).ok_or_else(|| {
@@ -337,7 +345,12 @@ fn build_scene(a: &Args) -> Result<(Scene, String), String> {
         }
         label = format!("{label} + {}", pack.id);
     }
-    let mut seat = "foh".to_string();
+    let mut seat = if a.get("scene").is_some() {
+        let p = s.listener.position;
+        format!("({}, {}, {})", p.x, p.y, p.z)
+    } else {
+        "foh".to_string()
+    };
     if let Some(name) = a.get("seat") {
         s.listener.position =
             presets::seat_position(&s, name).ok_or_else(|| format!("unknown seat '{name}'"))?;
@@ -465,8 +478,8 @@ fn cmd_render(a: &Args) -> Result<(), String> {
         return Err("usage: livehall render <in.wav> <out.wav> [options]".into());
     };
     let (scene, label) = build_scene(a)?;
-    let (mut x, fs) = wav::read_channels(input)?;
-    let (inputs, outputs) = layouts(a, Some(x.len()))?;
+    let (inputs, outputs) = layouts(a)?;
+    let (mut x, fs) = wav::read_channels(input, inputs)?;
     // Fit the file to the layout: a mono file feeds both sides, a stereo
     // file is summed for a mono layout; a subwoofer send must be in the file.
     match (inputs, x.len()) {
@@ -476,15 +489,11 @@ fn cmd_render(a: &Args) -> Result<(), String> {
             x = vec![sum];
         }
         (InputLayout::Stereo, 1) => x.push(x[0].clone()),
-        (InputLayout::StereoSub, n) if n < 3 => {
-            return Err(format!(
-                "{input}: the layout stereo+sub needs three channels (left, right, sub), the file has {n}"
-            ));
-        }
         _ => {}
     }
-    x.truncate(inputs.channels());
-    let gain = 10f32.powf(a.num("gain")?.unwrap_or(0.0) as f32 / 20.0);
+    debug_assert_eq!(x.len(), inputs.channels());
+    let gain_db = a.num("gain")?.unwrap_or(0.0) as f32;
+    let gain = 10f32.powf(gain_db / 20.0);
     let peaks = Peaks::from_args(a)?;
     let bits = a.bits()?;
     let t = Instant::now();
@@ -497,9 +506,21 @@ fn cmd_render(a: &Args) -> Result<(), String> {
         y.iter_mut().flatten().for_each(|v| *v *= gain);
     }
     describe(&scene, &label, &info);
-    eprintln!("{}", peaks.apply(&mut y, fs, bits));
+    eprintln!("{}", peaks.apply(&mut y, fs, bits, gain_db));
     let chans: Vec<&[f32]> = y.iter().map(|c| &c[..]).collect();
-    wav::write(output, &chans, fs, bits)?;
+    wav::write(
+        output,
+        &chans,
+        fs,
+        bits,
+        wav::Content::Audio(outputs),
+        a.flag("split"),
+    )?;
+    let output = if a.flag("split") {
+        format!("{} mono files based on {output}", chans.len())
+    } else {
+        output.clone()
+    };
     let peak = y.iter().flatten().fold(0f32, |m, v| m.max(v.abs()));
     eprintln!(
         "  wrote {output}: {} in → {} out ({}), {:.2} s at {} Hz, peak {:.1} dBFS ({:.1} s total)",
@@ -560,7 +581,7 @@ impl Peaks {
     }
 
     /// Apply the peak handling and say in one line what was done.
-    fn apply(self, y: &mut [Vec<f32>], fs: f64, bits: u16) -> String {
+    fn apply(self, y: &mut [Vec<f32>], fs: f64, bits: u16, gain_db: f32) -> String {
         let ceiling = livehall::OFFLINE_CEILING_DB;
         let peak_db = |y: &[Vec<f32>]| {
             let p = y.iter().flatten().fold(0f32, |m, v| m.max(v.abs()));
@@ -574,7 +595,7 @@ impl Peaks {
                     let mut line = format!(
                         "  level: the rendering peaks at {before:+.1} dBFS; turned down {:.1} dB as a whole to keep it under {ceiling:.0} dBFS (nothing else is changed).\n         Every file gets its own amount: to compare seats or songs at their true levels, give all of them the same --gain ({:.0} or lower here). --limiter limits the peaks instead.",
                         -g,
-                        g.floor()
+                        (gain_db+g).floor()
                     );
                     if g < -FIT_WARNING_DB {
                         line.push_str(&format!(
@@ -659,7 +680,8 @@ fn cmd_walk(a: &Args) -> Result<(), String> {
         presets::seat_position(&scene, from).ok_or_else(|| format!("unknown seat '{from}'"))?;
     let p1 = presets::seat_position(&scene, to).ok_or_else(|| format!("unknown seat '{to}'"))?;
     let steps = a.num("steps")?.unwrap_or(8.0).clamp(1.0, 200.0) as usize;
-    let gain = 10f32.powf(a.num("gain")?.unwrap_or(0.0) as f32 / 20.0);
+    let gain_db = a.num("gain")?.unwrap_or(0.0) as f32;
+    let gain = 10f32.powf(gain_db / 20.0);
     let peaks = Peaks::from_args(a)?;
     let bits = a.bits()?;
     if a.get("in").is_some() || a.get("out").is_some() {
@@ -668,18 +690,23 @@ fn cmd_walk(a: &Args) -> Result<(), String> {
                 .into(),
         );
     }
-    let (l, r, fs, channels) = wav::read_stereo(input)?;
-    if channels > 2 {
-        eprintln!("  note: {input} has {channels} channels; walk uses the first two");
+    let (channels, fs) = wav::read_channels(input, InputLayout::Stereo)?;
+    let l = &channels[0];
+    let r = channels.get(1).unwrap_or(l);
+    let yaw = scene.listener.yaw_deg;
+    let n = l.len();
+    let seg = n / (steps + 1);
+    let too_short =
+        || format!("input too short to apply {steps} steps. Use fewer --steps or a longer file.");
+    if seg == 0 {
+        return Err(too_short());
     }
     scene.listener.position = p0;
     let (ctl, mut proc_) =
         create(scene, EngineConfig::new(fs).without_limiter()).map_err(|e| e.to_string())?;
-    let n = l.len();
     let mut ol = vec![0f32; n];
     let mut or = vec![0f32; n];
     let block = 256;
-    let seg = n / (steps + 1);
     let t = Instant::now();
     let mut next_step = 1;
     let mut i = 0;
@@ -687,16 +714,34 @@ fn cmd_walk(a: &Args) -> Result<(), String> {
         if next_step <= steps && i >= next_step * seg {
             let f = next_step as f64 / steps as f64;
             let p = p0 + (p1 - p0) * f;
-            ctl.set_listener(p, 0.0).map_err(|e| e.to_string())?;
+            // Simulation and audible application are distinct. A short
+            // segment can end before the previous crossfade completed.
+            if !ctl.is_current() {
+                return Err(too_short());
+            }
+            ctl.set_listener(p, yaw).map_err(|e| e.to_string())?;
             // Offline: wait for the background simulation so that the result
             // does not depend on how fast this machine is.
-            ctl.wait_simulated(std::time::Duration::from_secs(60));
+            if !ctl.wait_simulated(std::time::Duration::from_secs(60)) {
+                return Err("timed out computing walk step".into());
+            }
+            if let Some(error) = ctl.last_error() {
+                return Err(error);
+            }
             eprintln!("  step {next_step}/{steps}: listener at y = {:.1} m", p.y);
             next_step += 1;
         }
-        let e = (i + block).min(n);
+        let boundary = if next_step <= steps {
+            next_step * seg
+        } else {
+            n
+        };
+        let e = (i + block).min(boundary);
         proc_.process(&l[i..e], &r[i..e], &mut ol[i..e], &mut or[i..e]);
         i = e;
+    }
+    if next_step != steps + 1 || !ctl.is_current() {
+        return Err(too_short());
     }
     // Let the last seat ring out: the reverberation after the last note
     // belongs to the walk (up to 0.4.1 the file ended with the input).
@@ -715,8 +760,15 @@ fn cmd_walk(a: &Args) -> Result<(), String> {
     if gain != 1.0 {
         y.iter_mut().flatten().for_each(|v| *v *= gain);
     }
-    eprintln!("{}", peaks.apply(&mut y, fs, bits));
-    wav::write(output, &[&y[0], &y[1]], fs, bits)?;
+    eprintln!("{}", peaks.apply(&mut y, fs, bits, gain_db));
+    wav::write(
+        output,
+        &[&y[0], &y[1]],
+        fs,
+        bits,
+        wav::Content::Audio(OutputLayout::Receiver),
+        false,
+    )?;
     eprintln!(
         "{label}: walked {from} → {to} in {steps} steps; wrote {output} ({:.1} s)",
         t.elapsed().as_secs_f64()
@@ -734,14 +786,26 @@ fn cmd_ir(a: &Args) -> Result<(), String> {
     if !(8000.0..=384_000.0).contains(&fs) {
         return Err("--rate must be 8000 … 384000 Hz".into());
     }
-    let (inputs, outputs) = layouts(a, None)?;
+    let (inputs, outputs) = layouts(a)?;
     let mut sim = Simulator::new(fs);
     let ir = sim
         .simulate_layout(&scene, inputs, outputs)
         .map_err(|e| e.to_string())?;
     describe(&scene, &label, &ir.info);
     let chans: Vec<&[f32]> = ir.h.iter().flatten().map(|c| &c[..]).collect();
-    wav::write(output, &chans, fs, 32)?;
+    wav::write(
+        output,
+        &chans,
+        fs,
+        32,
+        wav::Content::Ir(inputs, outputs),
+        a.flag("split"),
+    )?;
+    let output = if a.flag("split") {
+        format!("{} mono files based on {output}", chans.len())
+    } else {
+        output.clone()
+    };
     let names: Vec<String> = inputs
         .labels()
         .iter()
@@ -1149,7 +1213,14 @@ fn cmd_demo(a: &Args) -> Result<(), String> {
     if loud {
         demo::master(&mut l, &mut r);
     }
-    wav::write(out, &[&l, &r], 48000.0, 24)?;
+    wav::write(
+        out,
+        &[&l, &r],
+        48000.0,
+        24,
+        wav::Content::Audio(OutputLayout::Receiver),
+        false,
+    )?;
     eprintln!(
         "wrote {out}: {secs:.0} s, 48 kHz, 24-bit{}",
         if loud {
@@ -1539,6 +1610,10 @@ fn main() -> ExitCode {
         print!("{HELP}");
         return ExitCode::SUCCESS;
     }
+    if a.flag("split") && !matches!(cmd, "ir" | "render") {
+        eprintln!("error: --split is for ir or render");
+        return ExitCode::from(2);
+    }
     let r = match cmd {
         "render" => cmd_render(&a),
         "walk" => cmd_walk(&a),
@@ -1567,6 +1642,7 @@ fn main() -> ExitCode {
         }
         other => Err(format!("unknown command '{other}' (try: livehall help)")),
     };
+    stdout_result(std::io::Write::flush(&mut std::io::stdout()));
     match r {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -1578,6 +1654,17 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gain_hint_is_absolute_and_accounts_for_the_gain_already_applied() {
+        for gain in [-12., 0., 24.] {
+            let report = super::Peaks::Fit.apply(&mut [vec![2.]], 48000., 32, gain);
+            assert!(
+                report.contains(&format!("--gain ({:.0} or lower", gain - 8.)),
+                "{report}"
+            );
+        }
+    }
+
     #[test]
     fn a_rig_that_fits_no_venue_is_not_ok() {
         use super::check_verdict;

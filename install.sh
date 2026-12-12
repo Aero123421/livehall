@@ -200,9 +200,12 @@ main() {
   fi
 
   mkdir -p "$install_dir"
-  tmp_dest="${install_dir}/.${BIN_NAME}.tmp.$$"
+  tmp_dest="$(mktemp "${install_dir}/.${BIN_NAME}.XXXXXXXX")"
   cp "$src_bin" "$tmp_dest"
   chmod 755 "$tmp_dest"
+  # Older releases also understand --help. Exercise the candidate from
+  # the destination filesystem before replacing an installed executable.
+  "$tmp_dest" --help </dev/null >/dev/null || err "the downloaded binary cannot run here. Existing installation left unchanged."
   mv -f "$tmp_dest" "${install_dir}/${BIN_NAME}"
   tmp_dest=""
 

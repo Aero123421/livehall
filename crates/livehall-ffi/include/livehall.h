@@ -47,7 +47,7 @@ const char *lh_version(void);
  * Returns NULL on failure and writes a message into err (may be NULL). */
 lh_engine *lh_create(double sample_rate, const char *preset, char *err, size_t err_len);
 
-/* Create from a scene JSON document (see `livehall scene <preset>`). */
+/* Create from a scene JSON document (see `livehall scene --preset club`). */
 lh_engine *lh_create_json(double sample_rate, const char *scene_json, char *err, size_t err_len);
 
 void lh_destroy(lh_engine *e);
@@ -81,7 +81,8 @@ int lh_set_mix(lh_engine *e, double direct_db, double reflections_db, double lat
 int lh_set_quality(lh_engine *e, int quality);
 int lh_set_scene_json(lh_engine *e, const char *scene_json, char *err, size_t err_len);
 
-/* Real-time safe, smoothed output gain. */
+/* Real-time safe, smoothed output gain. For the audio thread use this
+ * dedicated atomic setter. General parameter edits run on the control thread. */
 void lh_set_master_gain_db(lh_engine *e, float db);
 
 /* Wait until the latest change has been simulated: 1 = done, 0 = timeout. */
@@ -129,7 +130,7 @@ int lh_process_multi(lh_engine *e, const float *const *inputs, uint32_t n_in,
                      float *const *outputs, uint32_t n_out, uint32_t frames);
 
 /* What a plug-in host asks for. lh_latency() is constant for the life of the
- * engine; lh_tail() follows the impulse response being heard. */
+ * engine; lh_tail() covers both the response and the dry path. */
 uint64_t lh_tail(const lh_engine *e);
 int lh_reset(lh_engine *e);                /* any thread; applied in the next block */
 int lh_set_offline(lh_engine *e, int offline); /* changes block until simulated */
@@ -143,7 +144,7 @@ typedef struct {
     const char *unit;
     double min, max, default_value;
     int stepped;       /* != 0: on/off                                       */
-    int cost;          /* 0 real-time, 1 ~0.1 s, 2 ~0.3 s, 3 ~1 s to be heard */
+    int cost;          /* 0 no simulation, 1 ~0.1 s, 2 ~0.3 s, 3 ~1 s to be heard */
 } lh_param_info_t;
 
 uint32_t lh_param_count(void);

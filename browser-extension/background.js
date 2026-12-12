@@ -1,7 +1,7 @@
 // The background script: creates the page that plays the audio when a tab is
 // switched on, closes it when the tab is switched off or goes away, and shows
 // "ON" on the toolbar button.
-import { load } from "./settings.js";
+import { load, save, normalize } from "./settings.js";
 
 const OFFSCREEN = "offscreen.html";
 
@@ -54,14 +54,34 @@ async function activeTabId() {
   return activeTabId ?? null;
 }
 
+// Order saves and deliveries together. Starting capture may take a long
+// time, so settings can still be saved while getUserMedia is outstanding.
+let changes = Promise.resolve();
+
+function syncSettings(settings) {
+  const action = changes.then(async () => {
+    if (settings) await save(normalize(settings));
+    if (await hasOffscreen()) {
+      await toOffscreen({ type: "settings", settings: await load() });
+    }
+    return { saved: true };
+  });
+  changes = action.catch(() => {});
+  return action;
+}
+
 async function start(tabId, streamId, settings) {
+  if (settings) await syncSettings(settings);
   await ensureOffscreen();
-  const status = await toOffscreen({ type: "start", tabId, streamId, settings });
+  await changes;
+  const status = await toOffscreen({ type: "start", tabId, streamId, settings: await load() });
   if (!status || !status.running) {
     await setActive(null);
     await closeOffscreen();
     return status || { running: false, error: "the audio page did not answer" };
   }
+  // A change during capture may have reached an empty audio page.
+  await syncSettings();
   await setActive(tabId);
   return status;
 }
@@ -88,6 +108,8 @@ async function handle(message) {
   switch (message.type) {
     case "start":
       return start(message.tabId, message.streamId, message.settings);
+    case "settings":
+      return syncSettings(message.settings);
     case "stop":
       return stop();
     case "status":
@@ -124,7 +146,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
     }
     if (now.running) await stop();
     const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
-    await start(tab.id, streamId, await load());
+    await start(tab.id, streamId);
   } catch (error) {
     console.warn("livehall:", error);
   }

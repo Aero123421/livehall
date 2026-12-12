@@ -2,26 +2,74 @@
 
 use hound::{SampleFormat, WavReader, WavSpec, WavWriter};
 
-/// Read any PCM/float WAV as stereo f32 (mono is duplicated, only the first
-/// two of more channels are used). Returns `(left, right, sample_rate,
-/// channels in the file)`.
-pub fn read_stereo(path: &str) -> Result<(Vec<f32>, Vec<f32>, f64, usize), String> {
-    let (mut ch, fs) = read_channels(path)?;
-    let channels = ch.len();
-    let left = ch.remove(0);
-    let right = if ch.is_empty() {
-        left.clone()
-    } else {
-        ch.remove(0)
-    };
-    Ok((left, right, fs, channels))
+use livehall::{InputLayout, OutputLayout};
+use std::fs::File;
+use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
+use std::path::Path;
+
+// Hound discards dwChannelMask on read and derives it from the count on
+// write. Locate it by walking RIFF chunks (including odd-size padding).
+fn mask_field(f: &mut File) -> io::Result<Option<u64>> {
+    let mut header = [0; 12];
+    f.read_exact(&mut header)?;
+    if &header[..4] != b"RIFF" || &header[8..] != b"WAVE" {
+        return Ok(None);
+    }
+    loop {
+        let mut chunk = [0; 8];
+        f.read_exact(&mut chunk)?;
+        let size = u32::from_le_bytes(chunk[4..].try_into().unwrap()) as i64;
+        if &chunk[..4] == b"fmt " {
+            let mut tag = [0; 2];
+            f.read_exact(&mut tag)?;
+            return Ok(if tag == [0xfe, 0xff] && size >= 40 {
+                Some(f.stream_position()? + 18)
+            } else {
+                None
+            });
+        }
+        if &chunk[..4] == b"data" {
+            return Ok(None);
+        }
+        f.seek(SeekFrom::Current(size + (size & 1)))?;
+    }
 }
 
-/// Read any PCM/float WAV: one vector per channel and the sample rate.
-pub fn read_channels(path: &str) -> Result<(Vec<Vec<f32>>, f64), String> {
+fn open(path: &str) -> io::Result<(File, u32)> {
+    let mut file = File::open(path)?;
+    let mut mask = [0; 4];
+    if let Some(offset) = mask_field(&mut file)? {
+        file.seek(SeekFrom::Start(offset))?;
+        file.read_exact(&mut mask)?;
+    }
+    file.rewind()?;
+    Ok((file, u32::from_le_bytes(mask)))
+}
+
+fn check_input(path: &str, channels: usize, mask: u32, layout: InputLayout) -> Result<(), String> {
+    if layout == InputLayout::StereoSub {
+        if channels != 3 {
+            return Err(format!(
+                "{path}: --in stereo+sub needs three channels (left, right, sub), found {channels}"
+            ));
+        }
+        if mask != 0 && mask != 0xb {
+            eprintln!("  warning: {path} has channel mask {mask:#x}. Explicit --in stereo+sub treats channel 3 as the sub send.");
+        }
+        return Ok(());
+    }
+    match (channels, mask) {
+        (1, 0 | 1 | 4) | (2, 0 | 3) => Ok(()),
+        _ => Err(format!("{path}: unsupported or ambiguous WAV ({channels} channels, mask {mask:#x}). Convert to mono or stereo first. For a dedicated L/R/sub send use render --in stereo+sub with exactly three channels.")),
+    }
+}
+
+/// Reject ambiguous inputs before decoding the sample data.
+pub fn read_channels(path: &str, layout: InputLayout) -> Result<(Vec<Vec<f32>>, f64), String> {
+    let (file, mask) = open(path).map_err(|e| format!("{path}: {e}"))?;
     // A WAV written to a pipe has no length in its header (the writer could
     // not go back to fill it in); the reader used here does not accept that.
-    let mut r = WavReader::open(path).map_err(|e| match e {
+    let mut r = WavReader::new(BufReader::new(file)).map_err(|e| match e {
         hound::Error::FormatError(_) => format!(
             "{path}: {e} (if the file was written to a pipe, its header has no length: write it to a file instead)"
         ),
@@ -32,6 +80,7 @@ pub fn read_channels(path: &str) -> Result<(Vec<Vec<f32>>, f64), String> {
     if ch == 0 {
         return Err(format!("{path}: no channels"));
     }
+    check_input(path, ch, mask, layout)?;
     // Straight into one vector per channel: a long file is held in memory
     // once, not twice. (The reservation is capped, so a header that claims
     // an absurd length cannot ask for all the memory there is.)
@@ -94,8 +143,95 @@ fn ended_early(e: &hound::Error) -> bool {
     }
 }
 
+#[derive(Clone, Copy)]
+pub enum Content {
+    Audio(OutputLayout),
+    Ir(InputLayout, OutputLayout),
+}
+
+impl Content {
+    fn labels(self) -> Vec<String> {
+        match self {
+            Self::Audio(out) => out.labels().iter().map(|s| s.to_string()).collect(),
+            Self::Ir(input, out) => input
+                .labels()
+                .iter()
+                .flat_map(|i| out.labels().iter().map(move |o| format!("{i}-to-{o}")))
+                .collect(),
+        }
+    }
+}
+
+// A route matrix and ACN components have no speaker positions. Also
+// embed their order as a standard RIFF INFO comment. Readers which guess
+// a speaker layout for unassigned channels should use the split files.
+fn describe(f: &mut File, content: Content, labels: &[String]) -> io::Result<()> {
+    f.rewind()?;
+    let offset = mask_field(f)?.ok_or_else(|| io::Error::other("expected WAVEFORMATEXTENSIBLE"))?;
+    f.seek(SeekFrom::Start(offset))?;
+    f.write_all(&0u32.to_le_bytes())?;
+    let kind = match content {
+        Content::Audio(_) => "AmbiX ACN/SN3D",
+        Content::Ir(_, OutputLayout::Ambisonics) => "IR matrix AmbiX ACN/SN3D",
+        Content::Ir(..) => "IR matrix",
+    };
+    let mut text = format!("livehall {kind} [{}]\0", labels.join(", ")).into_bytes();
+    let n = text.len() as u32;
+    if n % 2 != 0 {
+        text.push(0);
+    }
+    let end = f.seek(SeekFrom::End(0))?;
+    if end % 2 != 0 {
+        f.write_all(&[0])?;
+    }
+    f.write_all(b"LIST")?;
+    f.write_all(&(12 + text.len() as u32).to_le_bytes())?;
+    f.write_all(b"INFOICMT")?;
+    f.write_all(&n.to_le_bytes())?;
+    f.write_all(&text)?;
+    let size =
+        u32::try_from(f.stream_position()? - 8).map_err(|_| io::Error::other("WAV too large"))?;
+    f.seek(SeekFrom::Start(4))?;
+    f.write_all(&size.to_le_bytes())
+}
+
+pub fn write(
+    path: &str,
+    channels: &[&[f32]],
+    fs: f64,
+    bits: u16,
+    content: Content,
+    split: bool,
+) -> Result<(), String> {
+    let labels = content.labels();
+    if labels.len() != channels.len() {
+        return Err("channel layout mismatch".into());
+    }
+    let path = Path::new(path);
+    if split {
+        let stem = path.file_stem().ok_or("expected a filename for --split")?;
+        for (label, &c) in labels.iter().zip(channels) {
+            let mut name = stem.to_os_string();
+            name.push(format!("-{label}.wav"));
+            write_file(&path.with_file_name(name), &[c], fs, bits, None)?;
+        }
+        return Ok(());
+    }
+    let metadata = match content {
+        Content::Audio(OutputLayout::Ambisonics) | Content::Ir(..) => Some((content, labels)),
+        _ => None,
+    };
+    write_file(path, channels, fs, bits, metadata)
+}
+
 /// Write interleaved channels. `bits`: 16, 24 (TPDF-dithered PCM) or 32 (float).
-pub fn write(path: &str, channels: &[&[f32]], fs: f64, bits: u16) -> Result<(), String> {
+fn write_file(
+    path: &Path,
+    channels: &[&[f32]],
+    fs: f64,
+    bits: u16,
+    metadata: Option<(Content, Vec<String>)>,
+) -> Result<(), String> {
     let float = bits == 32;
     let spec = WavSpec {
         channels: channels.len() as u16,
@@ -107,7 +243,14 @@ pub fn write(path: &str, channels: &[&[f32]], fs: f64, bits: u16) -> Result<(), 
             SampleFormat::Int
         },
     };
-    let mut w = WavWriter::create(path, spec).map_err(|e| format!("{path}: {e}"))?;
+    let mut file = File::options()
+        .create(true)
+        .truncate(true)
+        .read(metadata.is_some())
+        .write(true)
+        .open(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut w = WavWriter::new(BufWriter::new(&mut file), spec).map_err(|e| e.to_string())?;
     let n = channels.iter().map(|c| c.len()).max().unwrap_or(0);
     let mut seed: u32 = 0x1234_5678;
     let mut rnd = || {
@@ -131,5 +274,9 @@ pub fn write(path: &str, channels: &[&[f32]], fs: f64, bits: u16) -> Result<(), 
             }
         }
     }
-    w.finalize().map_err(|e| e.to_string())
+    w.finalize().map_err(|e| e.to_string())?;
+    if let Some((content, labels)) = metadata {
+        describe(&mut file, content, &labels).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    Ok(())
 }

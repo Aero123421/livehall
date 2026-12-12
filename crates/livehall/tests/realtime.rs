@@ -6,7 +6,7 @@ use livehall::{create, presets, EngineConfig, Vec3};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 struct Counting;
 
@@ -70,7 +70,17 @@ fn audio_thread_never_allocates_and_follows_scene_changes() {
                 ctl.set_listener(Vec3::new(0.5 * i as f64 - 1.0, y, 1.6), 10.0 * i as f64)
                     .unwrap();
                 k += 1;
-                std::thread::sleep(Duration::from_millis(150));
+                // Guarantee one intermediate response before the burst. On
+                // slower builds the simulator can coalesce all six moves.
+                if i == 0 {
+                    let deadline = Instant::now() + Duration::from_secs(30);
+                    while !ctl.is_current() && Instant::now() < deadline {
+                        std::thread::sleep(Duration::from_millis(2));
+                    }
+                    assert!(ctl.is_current(), "first seat change was never heard");
+                } else {
+                    std::thread::sleep(Duration::from_millis(150));
+                }
             }
             k
         });
@@ -80,10 +90,20 @@ fn audio_thread_never_allocates_and_follows_scene_changes() {
         let mut blk = 7usize;
         let mut generations = [0u64; 16];
         let mut n_gen = 0;
+        let deadline = Instant::now() + Duration::from_secs(60);
         TRACK.with(|t| t.set(true));
-        while pos + 4096 < input.len() {
+        loop {
+            // Keep processing until the final change is audible, even
+            // when simulation takes longer than rendering the test input.
+            if pos + 4096 >= input.len() {
+                if (mover.is_finished() && ctl.is_current()) || Instant::now() >= deadline {
+                    break;
+                }
+                pos = 0;
+            }
             blk = (blk * 1103515245 + 12345) % 1024 + 1;
             let (a, b) = (&input[pos..pos + blk], &input[pos..pos + blk]);
+            ctl.set_master_gain_db(-3.0);
             proc_.process(a, b, &mut out_l[..blk], &mut out_r[..blk]);
             for v in out_l[..blk].iter().chain(out_r[..blk].iter()) {
                 assert!(v.is_finite());
@@ -111,23 +131,28 @@ fn audio_thread_never_allocates_and_follows_scene_changes() {
     assert_eq!(moves, 6);
     assert_eq!(ALLOCS.load(Ordering::SeqCst), 0, "audio thread allocated");
 
-    // The last scene must eventually be heard.
-    assert!(ctl.wait_simulated(Duration::from_secs(30)));
-    let mut spins = 0;
-    while !ctl.is_current() && spins < 2000 {
-        proc_.process(
-            &input[..512],
-            &input[..512],
-            &mut out_l[..512],
-            &mut out_r[..512],
-        );
-        spins += 1;
-    }
+    // The last scene must be heard while tracking is still active.
     assert!(
         ctl.is_current(),
         "processor never switched to the newest response"
     );
     assert!(ctl.last_error().is_none());
+    assert_eq!(ctl.settings().param(livehall::ParamId::OutputGain), -3.);
+    // Reset with an offered response, including its return via the mailbox.
+    ctl.set_param(livehall::ParamId::Yaw, 62.).unwrap();
+    assert!(ctl.wait_simulated(Duration::from_secs(60)));
+    TRACK.with(|t| t.set(true));
+    proc_.reset();
+    ctl.request_reset();
+    proc_.process(
+        &input[..128],
+        &input[..128],
+        &mut out_l[..128],
+        &mut out_r[..128],
+    );
+    TRACK.with(|t| t.set(false));
+    assert!(ctl.is_current());
+    assert_eq!(ALLOCS.load(Ordering::SeqCst), 0);
 }
 
 #[test]

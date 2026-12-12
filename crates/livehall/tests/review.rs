@@ -304,3 +304,111 @@ fn position_parameters_fit_low_rooms() {
         }
     }
 }
+
+#[test]
+fn replaying_automation_preserves_explicit_coordinates() {
+    for y in [10., 70.] {
+        let mut s = scene("arena");
+        s.listener.position = livehall::Vec3::new(3., y, 1.6);
+        let original = Settings::new(s).unwrap();
+        let mut restored = Settings::from_state_json(&original.state_json()).unwrap();
+        for p in livehall::PARAMS {
+            restored.set_param(p.id, original.param(p.id)).unwrap();
+        }
+        assert_eq!(restored, original);
+        restored.set_param(ParamId::ListenerY, 0.5).unwrap();
+        assert_ne!(
+            restored.scene().listener.position,
+            original.scene().listener.position
+        );
+    }
+}
+
+#[test]
+fn gain_does_not_wait_for_or_get_overwritten_by_a_scene_edit() {
+    let (ctl, _) = create(scene("club"), config(true)).unwrap();
+    let (held, ready) = std::sync::mpsc::channel();
+    let (release, unlock) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        let thread = scope.spawn(|| {
+            ctl.update(move |s| {
+                held.send(()).unwrap();
+                unlock
+                    .recv_timeout(Duration::from_secs(5))
+                    .expect("gain took the scene lock");
+                s.listener.yaw_deg = 45.;
+            })
+            .unwrap();
+        });
+        ready.recv().unwrap();
+        ctl.set_master_gain_db(-4.);
+        release.send(()).unwrap();
+        thread.join().unwrap();
+    });
+    let json = ctl.state_json();
+    assert_eq!(
+        Settings::from_state_json(&json)
+            .unwrap()
+            .param(ParamId::OutputGain),
+        -4.
+    );
+    ctl.set_master_gain_db(-12.);
+    ctl.set_state_json(&json).unwrap();
+    assert_eq!(ctl.param(ParamId::OutputGain), -4.);
+}
+
+#[test]
+fn short_loops_start_on_the_latest_ready_seat_and_parameters() {
+    let (ctl, mut p) = create(scene("club"), config(true)).unwrap();
+    ctl.set_offline(true);
+    let mut x = vec![0.; 3072];
+    x[0] = 0.5;
+    let old = run(&mut p, &x);
+    ctl.set_param(ParamId::ListenerY, 0.).unwrap();
+    assert!(ctl.wait_simulated(Duration::ZERO));
+    ctl.request_reset();
+    let first = run(&mut p, &x);
+    assert!(ctl.is_current());
+    assert_ne!(first, old);
+    for _ in 0..40 {
+        p.reset();
+        assert_eq!(first, run(&mut p, &x));
+    }
+    ctl.set_param(ParamId::Bypass, 1.).unwrap();
+    for _ in 0..3 {
+        ctl.request_reset();
+        assert_eq!(run(&mut p, &x)[64], 0.5);
+    }
+    ctl.set_param(ParamId::Bypass, 0.).unwrap();
+    ctl.set_master_gain_db(-6.);
+    p.reset();
+    let quieter = run(&mut p, &x);
+    assert!(quieter
+        .iter()
+        .zip(first)
+        .all(|(a, b)| (a - b * 10f32.powf(-0.3)).abs() < 1e-6));
+}
+
+#[test]
+fn reported_tail_covers_delayed_dry_after_update() {
+    let mut cfg = config(true);
+    cfg.max_ir_seconds = 0.5;
+    cfg.dry_delay_samples = 28800;
+    let (ctl, mut p) = create(scene("club"), cfg).unwrap();
+    ctl.set_offline(true);
+    let latency = p.latency_samples();
+    assert_eq!(latency, 64);
+    for wet in [100., 50., 0.] {
+        ctl.set_param(ParamId::DryWet, wet).unwrap();
+        ctl.set_param(ParamId::Yaw, wet).unwrap();
+        p.reset();
+        let tail = p.tail_samples();
+        assert_eq!(tail, ctl.tail_samples() as usize);
+        assert!(tail > 28800 + latency);
+        let mut x = vec![0.; tail + 1000];
+        x[0] = 0.5;
+        let y = run(&mut p, &x);
+        assert_eq!(y[28800 + latency], 0.5 * (1. - wet as f32 / 100.));
+        assert!(y[tail..].iter().all(|x| x.abs() < 1e-6));
+    }
+}

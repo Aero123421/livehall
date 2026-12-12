@@ -183,8 +183,9 @@ struct Shared {
     done_lock: Mutex<()>,
     /// Generation of the response the processor is playing.
     playing: AtomicU64,
-    // Real-time parameters (f32 bit patterns).
-    master_gain: AtomicU32,
+    // The authoritative gain in dB. Scene writers must never republish
+    // an old snapshot over a concurrent audio-thread edit.
+    master_gain_db: AtomicU64,
     wet: AtomicU32,
     bypass: AtomicBool,
     reset: AtomicBool,
@@ -216,6 +217,8 @@ pub struct Processor {
     conv: MatrixConvolver,
     limiter: Option<Limiter>,
     gain: f32,
+    target_db: f64,
+    target_gain: f32,
     wet: f32,
     coef: f32,
     /// `dry[output][input]`: how the inputs appear at the outputs when
@@ -349,13 +352,13 @@ pub fn create_with(
         done: Condvar::new(),
         done_lock: Mutex::new(()),
         playing: AtomicU64::new(1),
-        master_gain: AtomicU32::new(settings.gain_linear().to_bits()),
+        master_gain_db: AtomicU64::new(settings.output_gain_db.to_bits()),
         wet: AtomicU32::new(settings.wet_linear().to_bits()),
         bypass: AtomicBool::new(settings.bypass),
         reset: AtomicBool::new(false),
         peak: std::array::from_fn(|_| AtomicU32::new(0)),
         gain_reduction: AtomicU32::new(unity),
-        tail: AtomicU64::new((conv.tail_len() + latency) as u64),
+        tail: AtomicU64::new((conv.tail_len().max(cfg.dry_delay_samples + 1) + latency) as u64),
         info: Mutex::new(Some(ir.info.clone())),
         error: Mutex::new(None),
         busy: AtomicBool::new(false),
@@ -383,6 +386,8 @@ pub fn create_with(
         conv,
         limiter,
         gain: settings.gain_linear(),
+        target_db: settings.output_gain_db,
+        target_gain: settings.gain_linear(),
         wet: if settings.bypass {
             0.0
         } else {
@@ -585,6 +590,11 @@ impl Settings {
             ParamId::DryWet => self.dry_wet_pct = v,
             ParamId::Bypass => self.bypass = v >= 0.5,
             ParamId::ListenerX | ParamId::ListenerY | ParamId::EarHeight => {
+                // Projection to the audience controls is many-to-one.
+                // Replaying a host snapshot must preserve explicit coordinates.
+                if self.param(id) == v {
+                    return Ok(());
+                }
                 let (mut x, mut y, mut h) = self.position();
                 match id {
                     ParamId::ListenerX => x = v,
@@ -709,10 +719,10 @@ impl Controller {
 
     /// A copy of the current settings (scene and parameters).
     pub fn settings(&self) -> Settings {
-        self.settings
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        let guard = self.settings.lock().unwrap_or_else(|e| e.into_inner());
+        let mut result = guard.clone();
+        result.output_gain_db = self.param(ParamId::OutputGain);
+        result
     }
 
     /// The current scene.
@@ -744,14 +754,17 @@ impl Controller {
             if !same_system {
                 preflight(&next.scene, self.cfg.sample_rate)?;
             }
-            self.shared
-                .master_gain
-                .store(next.gain_linear().to_bits(), Ordering::Release);
+            let mut stored = self.settings.lock().unwrap_or_else(|e| e.into_inner());
+            // Only a state replacement can change the gain through here.
+            if next.output_gain_db != current.output_gain_db {
+                self.store_gain_db(next.output_gain_db);
+            }
             self.shared
                 .wet
                 .store(next.wet_linear().to_bits(), Ordering::Release);
             self.shared.bypass.store(next.bypass, Ordering::Release);
-            *self.settings.lock().unwrap_or_else(|e| e.into_inner()) = next.clone();
+            *stored = next.clone();
+            drop(stored);
             if scene_changed {
                 let mut req = self
                     .shared
@@ -838,11 +851,19 @@ impl Controller {
         })
     }
 
+    fn store_gain_db(&self, db: f64) {
+        let range = ParamId::OutputGain.info();
+        self.shared
+            .master_gain_db
+            .store(db.clamp(range.min, range.max).to_bits(), Ordering::Release);
+    }
+
     /// Output gain in dB (the parameter [`ParamId::OutputGain`]: −60 … +12,
-    /// real-time, smoothed).
+    /// real-time safe, smoothed). Stores the target without taking the
+    /// settings lock. The next block starts smoothing towards it.
     pub fn set_master_gain_db(&self, db: f32) {
         if db.is_finite() {
-            let _ = self.set_param(ParamId::OutputGain, db as f64);
+            self.store_gain_db(db as f64);
         }
     }
 
@@ -851,11 +872,18 @@ impl Controller {
     /// [`Controller::update`]. Setting a parameter to the value it has does
     /// nothing. Not for the audio thread.
     pub fn set_param(&self, id: ParamId, value: f64) -> Result<(), EngineError> {
+        if id == ParamId::OutputGain && value.is_finite() {
+            self.store_gain_db(value);
+            return Ok(());
+        }
         self.change(|s| s.set_param(id, value))
     }
 
     /// The plain value of a parameter (see [`Settings::param`]).
     pub fn param(&self, id: ParamId) -> f64 {
+        if id == ParamId::OutputGain {
+            return f64::from_bits(self.shared.master_gain_db.load(Ordering::Acquire));
+        }
         self.settings
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -915,7 +943,7 @@ impl Controller {
     }
 
     /// How long the output rings after the input stops, in samples: the
-    /// length of the impulse response being heard plus the latency.
+    /// longer of the active response and the dry path, plus the latency.
     pub fn tail_samples(&self) -> u64 {
         self.shared.tail.load(Ordering::Acquire)
     }
@@ -995,22 +1023,7 @@ impl Drop for Controller {
 }
 
 impl Processor {
-    /// Process one stereo block (any length): two inputs, two outputs. With
-    /// other layouts the channels that exist are used (see
-    /// [`Processor::process_multi`]). Real-time safe.
-    pub fn process(&mut self, in_l: &[f32], in_r: &[f32], out_l: &mut [f32], out_r: &mut [f32]) {
-        self.process_multi(&[in_l, in_r], &mut [out_l, out_r]);
-    }
-
-    /// Process one block (any length) of any layout: `inputs` in the order
-    /// of the engine's [`InputLayout`], `outputs` in the order of its
-    /// [`OutputLayout`]. Missing input channels count as silence, surplus
-    /// ones are ignored; missing output channels are dropped, surplus ones
-    /// are cleared. The shortest slice sets the number of frames.
-    ///
-    /// Real-time safe: no allocation, no locks, no waiting. Non-finite input
-    /// is treated as silence.
-    pub fn process_multi(&mut self, inputs: &[&[f32]], outputs: &mut [&mut [f32]]) {
+    fn poll_response(&mut self) {
         let mb = &self.shared.mailbox;
         if let Some(old) = self.conv.take_retired() {
             if let Err(back) = mb.retire(old) {
@@ -1027,8 +1040,45 @@ impl Processor {
                 }
             }
         }
+    }
+
+    fn gain_target(&mut self) -> f32 {
+        let db = f64::from_bits(self.shared.master_gain_db.load(Ordering::Acquire));
+        if db != self.target_db {
+            self.target_db = db;
+            self.target_gain = 10f32.powf(db as f32 / 20.);
+        }
+        self.target_gain
+    }
+
+    fn wet_target(&self) -> f32 {
+        if self.shared.bypass.load(Ordering::Acquire) {
+            0.0
+        } else {
+            f32::from_bits(self.shared.wet.load(Ordering::Acquire)).clamp(0.0, 1.0)
+        }
+    }
+
+    /// Process one stereo block (any length): two inputs, two outputs. With
+    /// other layouts the channels that exist are used (see
+    /// [`Processor::process_multi`]). Real-time safe.
+    pub fn process(&mut self, in_l: &[f32], in_r: &[f32], out_l: &mut [f32], out_r: &mut [f32]) {
+        self.process_multi(&[in_l, in_r], &mut [out_l, out_r]);
+    }
+
+    /// Process one block (any length) of any layout: `inputs` in the order
+    /// of the engine's [`InputLayout`], `outputs` in the order of its
+    /// [`OutputLayout`]. Missing input channels count as silence, surplus
+    /// ones are ignored; missing output channels are dropped, surplus ones
+    /// are cleared. The shortest slice sets the number of frames.
+    ///
+    /// Real-time safe: no allocation, no locks, no waiting. Non-finite input
+    /// is treated as silence.
+    pub fn process_multi(&mut self, inputs: &[&[f32]], outputs: &mut [&mut [f32]]) {
         if self.shared.reset.swap(false, Ordering::AcqRel) {
             self.reset();
+        } else {
+            self.poll_response();
         }
         let (n_in, n_out) = (self.conv.inputs(), self.conv.outputs());
         // One frame count for everything: the shortest of the slices.
@@ -1062,7 +1112,7 @@ impl Processor {
             .store(self.conv.active_tag(), Ordering::Release);
 
         // Output gain (smoothed).
-        let target = f32::from_bits(self.shared.master_gain.load(Ordering::Acquire));
+        let target = self.gain_target();
         for i in 0..n {
             self.gain += (target - self.gain) * self.coef;
             if (target - self.gain).abs() < 1e-6 {
@@ -1081,11 +1131,7 @@ impl Processor {
         }
 
         // Dry/wet and bypass against the delay-compensated input.
-        let wet_target = if self.shared.bypass.load(Ordering::Acquire) {
-            0.0
-        } else {
-            f32::from_bits(self.shared.wet.load(Ordering::Acquire)).clamp(0.0, 1.0)
-        };
+        let wet_target = self.wet_target();
         let latency = self.dry_delay.first().map_or(0, |d| d.len());
         for i in 0..n {
             let mut x = [0f32; MAX_CHANNELS];
@@ -1194,12 +1240,30 @@ impl Processor {
 
     /// How long the output rings after the input stops, in samples.
     pub fn tail_samples(&self) -> usize {
-        self.conv.tail_len() + self.latency_samples()
+        let dry = self.dry_delay.first().map_or(0, |d| d.len() + 1);
+        (self.conv.tail_len() + self.latency_samples()).max(dry)
     }
 
     /// Clear the signal state (e.g. when playback restarts). Real-time safe.
     pub fn reset(&mut self) {
-        self.conv.reset();
+        // Finish any in-flight swap and adopt a newer queued response
+        // before the first sample, even when the transport loops rapidly.
+        let already_reset = self.conv.is_swapping();
+        if already_reset {
+            self.conv.reset();
+        }
+        self.poll_response();
+        if !already_reset || self.conv.is_swapping() {
+            self.conv.reset();
+        }
+        self.shared
+            .playing
+            .store(self.conv.active_tag(), Ordering::Release);
+        self.shared
+            .tail
+            .store(self.tail_samples() as u64, Ordering::Release);
+        self.gain = self.gain_target();
+        self.wet = self.wet_target();
         if let Some(l) = self.limiter.as_mut() {
             l.reset();
         }

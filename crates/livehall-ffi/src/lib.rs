@@ -682,7 +682,7 @@ pub unsafe extern "C" fn lh_process_multi(
 }
 
 /// How long the output rings after the input stops, in samples (the length
-/// of the impulse response being heard plus the latency).
+/// of the longer of the response and dry path, plus the latency).
 #[no_mangle]
 pub unsafe extern "C" fn lh_tail(e: *const LhEngine) -> u64 {
     guard(0, || {

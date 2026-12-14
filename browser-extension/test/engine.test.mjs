@@ -43,7 +43,7 @@ test("the module is this version of the engine and of the extension", () => {
 });
 
 test("the module lists the venues and rigs of the shipped catalogue", () => {
-  // The catalogue itself takes the module a while (it fits 18 rigs to 17
+  // The catalogue itself takes the module a while (it fits 18 rigs to 18
   // venues); the request is the same one that wrote the shipped file.
   const live = engine.call({ cmd: "catalog" }).reply;
   assert.deepEqual(live, catalog);
@@ -107,6 +107,7 @@ test(
     try {
       for (const [venue, extra, args] of [
         ["club", {}, []],
+        ["cinema", { seat: "middle" }, ["--seat", "middle"]],
         ["hall", { seat: "back", mode: "stereo" }, ["--seat", "back", "--mode", "stereo"]],
         ["arena", { rig: "lcr", sub_offset_db: 3 }, ["--rig", "lcr", "--sub-db", "10"]],
       ]) {

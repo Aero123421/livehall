@@ -235,6 +235,9 @@
   "venue_livehouse": {
     "message": "ライブハウス（約150人）"
   },
+  "venue_cinema": {
+    "message": "映画館（大型スクリーン・約500席）"
+  },
   "venue_theater": {
     "message": "劇場（約1,200席）"
   },

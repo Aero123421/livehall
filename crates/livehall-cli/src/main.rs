@@ -75,10 +75,10 @@ COMMANDS
   version                     Print the version (also: --version, -V)
 
 SCENE OPTIONS
-  --preset NAME       club | livehouse | jazz-club | hall | theater | concert-hall |
-                      church | gym | warehouse | arena | octagon | expo | dome |
-                      tent | amphitheatre | stadium | outdoor | any pack in
-                      --venue-dir  (default arena; see: livehall presets)
+  --preset NAME       club | livehouse | jazz-club | cinema | hall | theater |
+                      concert-hall | church | gym | warehouse | arena | octagon |
+                      expo | dome | tent | amphitheatre | stadium | outdoor |
+                      any pack in --venue-dir  (default arena; see: livehall presets)
   --scene FILE        scene JSON instead of a preset
   --seat NAME         front | foh | middle | back | side | stands  (default foh)
   --pos X,Y,Z         listener position in metres (x right, y away from stage, z up)
@@ -88,7 +88,7 @@ SCENE OPTIONS
   --mix D,R,L         dB for direct sound, early reflections, late reverb
                       Modal bass uses the mean dB. To sum separate stems use
                       --geometric-bass on every stem and the reference IR.
-  --sub-db DB         subwoofer level relative to flat (default +7)
+  --sub-db DB         subwoofer level relative to flat (usually +7, cinema +9)
   --occupancy 0..1    share of the audience that is there: 0 = the empty venue
                       (a sound check; how room acoustics are measured), 1 = full
   --temp C --humidity PCT --diffusion 0..1 --seed N

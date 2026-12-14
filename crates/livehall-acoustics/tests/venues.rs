@@ -42,7 +42,8 @@ fn every_built_in_venue_simulates_at_every_seat() {
             "octagon",
             "expo",
             "tent",
-            "amphitheatre"
+            "amphitheatre",
+            "cinema"
         ]
     );
     // The venues that exist only as data (the five in code are covered by
@@ -74,6 +75,24 @@ fn every_built_in_venue_simulates_at_every_seat() {
         .contains_key("vinyl_on_concrete"));
     assert_eq!(lib.get("church").unwrap().venue.cuts.len(), 2);
     assert_eq!(lib.get("stadium").unwrap().rig.delays.len(), 2);
+}
+
+#[test]
+fn cinema_has_a_wide_screen_and_extended_bass() {
+    let scene = VenueLibrary::builtin().scene("cinema").unwrap();
+    let main = &scene.rig.main;
+    assert_eq!(main.hangs, 3);
+    assert_eq!(main.cabinets, 1);
+    assert_eq!(main.cabinet.kind, livehall_acoustics::CabinetKind::Point);
+    assert!(2.0 * main.x >= 18.0);
+    assert_eq!(scene.rig.subs.units(), 8);
+    assert_eq!(scene.rig.tuning.sub_low_cut_hz, 20.0);
+    let target = scene.rig.tuning.sub_level_db;
+    assert_eq!(target, 9.0);
+    // The short 40–63 Hz measurement window is sensitive to the random
+    // reverberation. Average 16 seeds to check the calibrated level at FOH.
+    let bass = livehall_acoustics::simulate::rendered_sub_level_db(&scene, 48000.0, 16).unwrap();
+    assert!((bass - target).abs() < 1.0, "cinema: {bass:+.2} dB");
 }
 
 #[test]

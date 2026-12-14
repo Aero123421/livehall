@@ -1,0 +1,154 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "cinema",
+  "title": "Large-screen cinema, ~500 seats (26 x 36 x 13 m)",
+  "description": "A large auditorium with a 21 m wide screen, carpeted aisles, upholstered seats and a raked rear section. Three wide-coverage screen speakers share the stereo programme across an 18 m span. The centre carries a mix of left and right. Eight subwoofers below the screen extend the low end. Absorbers behind the screen and on the rear wall keep the decay short.",
+  "venue": {
+    "name": "Cinema",
+    "width": 26.0,
+    "depth": 36.0,
+    "height": 13.0,
+    "stage_depth": 3.5,
+    "audience": {
+      "y": [
+        9.0,
+        26.0
+      ],
+      "half_width": 11.0,
+      "ear_height": 1.2
+    },
+    "foh": [
+      0.0,
+      24.0,
+      1.2
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "carpet",
+        "regions": [
+          {
+            "u": [
+              -13.0,
+              13.0
+            ],
+            "v": [
+              0.0,
+              7.0
+            ],
+            "material": "absorber_deep"
+          },
+          {
+            "u": [
+              -11.0,
+              11.0
+            ],
+            "v": [
+              8.5,
+              26.0
+            ],
+            "material": "audience_upholstered"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "metal_panel_ceiling"
+      },
+      "stage_wall": {
+        "material": "absorber_deep"
+      },
+      "rear_wall": {
+        "material": "absorber_deep"
+      },
+      "house_left": {
+        "material": "perforated_panel",
+        "regions": [
+          {
+            "u": [
+              3.5,
+              36.0
+            ],
+            "v": [
+              1.0,
+              8.0
+            ],
+            "material": "absorber_deep"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "perforated_panel",
+        "regions": [
+          {
+            "u": [
+              3.5,
+              36.0
+            ],
+            "v": [
+              1.0,
+              8.0
+            ],
+            "material": "absorber_deep"
+          }
+        ]
+      }
+    },
+    "cuts": [
+      {
+        "name": "rear seating",
+        "point": [
+          0.0,
+          26.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          -4.4,
+          10.0
+        ],
+        "material": "audience_upholstered"
+      }
+    ],
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "hangs": 3,
+      "cabinets": 1,
+      "cabinet": {
+        "kind": "point",
+        "height": 1.5,
+        "coverage_deg": 95.0,
+        "vertical_deg": 50.0,
+        "cd_freq": 650.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 40.0,
+        "hf_corner_hz": 18000.0
+      },
+      "x": 9.0,
+      "y": 2.0,
+      "trim_height": 8.25,
+      "toe_in_deg": 18.0,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "subs": {
+      "layout": "broadside",
+      "y": 2.0,
+      "count": 8,
+      "span": 6.3,
+      "arc_deg": 60.0
+    },
+    "tuning": {
+      "crossover_hz": 80.0,
+      "sub_level_db": 9.0,
+      "sub_low_cut_hz": 20.0,
+      "align_at_foh": true,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 2.0
+    }
+  }
+}

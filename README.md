@@ -29,8 +29,8 @@ Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front
 - **Realistic Concert PA Modeling**
   - **12 cabinet models** (line-array elements, constant-curvature elements, point sources, a fill speaker and a column element; subwoofers are modelled separately, as arrays of monopole sources) and **18 built-in PA rigs** (touring line arrays, frontal 3–9 hangs, 270° hangs, cardioid/endfire/arc-delayed sub arrays, front fills, delay towers, distributed columns).
   - Automatic splay calculation along venue audience cross-sections, time/phase alignment, optional array processing, and FOH-calibrated EQ & sub levels.
-- **17 Built-in Venues + Custom JSON Packs**
-  - From `jazz-club`, `livehouse`, and `club` to `concert-hall`, `church`, `warehouse`, `arena`, `dome`, `stadium`, and `outdoor`, with adjustable `--occupancy` (`0.0` empty to `1.0` full).
+- **18 Built-in Venues + Custom JSON Packs**
+  - From `jazz-club`, `livehouse`, and `club` to `cinema`, `concert-hall`, `church`, `warehouse`, `arena`, `dome`, `stadium`, and `outdoor`, with adjustable `--occupancy` (`0.0` empty to `1.0` full).
 - **Zero-Latency Convolution, Real-Time Safe**
   - Non-uniform partitioned convolution (direct FIR + UPOLS) running at about **1–3% of one CPU core** on a 2-vCPU cloud VM (48 kHz, 128-sample blocks), with click-free IR crossfading as you walk through the venue or turn your head.
   - The convolution itself adds no latency. The output limiter, which is on by default, adds its look-ahead (64 samples, 1.3 ms at 48 kHz; this is what `latency_samples()` reports). `EngineConfig::new(fs).without_limiter()` gives zero latency.
@@ -66,7 +66,7 @@ Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front
 
 ## Installation & Quick Start
 
-> The new WAV layouts and `--split` option require **v0.6.0 or later**. The installers default to the latest published release. On macOS and Linux, `install.sh` verifies the checksum and runs the downloaded CLI with `--help` before replacing an existing installation.
+> The `cinema` preset requires **v0.6.1 or later**. The new WAV layouts and `--split` option require **v0.6.0 or later**. The installers default to the latest published release. On macOS and Linux, `install.sh` verifies the checksum and runs the downloaded CLI with `--help` before replacing an existing installation.
 
 ### One-Line CLI Install (macOS / Linux / Windows)
 
@@ -82,7 +82,7 @@ curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh
 irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 ```
 
-*(Optional env vars: `LIVEHALL_VERSION=v0.6.0`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
+*(Optional env vars: `LIVEHALL_VERSION=v0.6.1`, `LIVEHALL_INSTALL_DIR=/path/to/bin`)*
 
 ### Pre-built Binaries (CLI & C/C++ Library)
 
@@ -109,7 +109,7 @@ Or add as a Rust library dependency in `Cargo.toml`:
 
 ```toml
 [dependencies]
-livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.6.0" }
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.6.1" }
 ```
 
 ### CLI Quick Start
@@ -125,13 +125,16 @@ $B demo-signal dry.wav
 # Render audio inside a venue at a specific seat
 $B render dry.wav out.wav --preset arena --seat stands
 
+# Large-screen cinema with three screen speakers and eight subs
+$B render dry.wav cinema.wav --preset cinema --seat middle
+
 # Render your own track; use --limit-top to split headroom between gain & limiter
 $B render song.wav out.wav --preset arena --seat front --limit-top 3
 
 # Compare an empty venue vs. a full crowd (--occupancy 0.0 to 1.0)
 $B render dry.wav out.wav --preset warehouse --occupancy 0
 
-# Less or more bass from the PA: the subs are tuned 7 dB above the tops (--sub-db 4 is the level of v0.5.0)
+# Less or more bass from the PA: the club's subs are tuned 7 dB above the tops (--sub-db 4 is the level of v0.5.0)
 $B render dry.wav out.wav --preset club --sub-db 4
 
 # Walk smoothly from the front row to the back of a dome
@@ -189,7 +192,7 @@ Here each component appears at unity in one file and at −60 dB in the other. D
 
 ## Listen to the Demos
 
-Pre-rendered headphone demos are included in [`demo/audio/`](demo/audio/) (generated from the synthetic test track `00_dry.wav`). You can regenerate all 36 files at any time with `sh demo/make_demo.sh`.
+Pre-rendered headphone demos are included in [`demo/audio/`](demo/audio/) (generated from the synthetic test track `00_dry.wav`). You can regenerate all 37 demos at any time with `sh demo/make_demo.sh`.
 
 | File | Description |
 |---|---|
@@ -203,12 +206,13 @@ Pre-rendered headphone demos are included in [`demo/audio/`](demo/audio/) (gener
 | `19_arena_beside_stage_own_rig.wav` / `20_arena_beside_stage_arena_270_rig.wav` | Arena side stands: standard rig vs. 270° out-fill hangs |
 | `27_warehouse_foh.wav` / `32_warehouse_foh_empty.wav` | Full warehouse vs. empty (`--occupancy 0`; mid-band T30 jumps from 1.75 s to 6.06 s) |
 | `15_church_foh.wav` / `35_church_foh_distributed_rig.wav` | Church standard PA vs. distributed column array |
+| [`14_theater_foh.wav`](demo/audio/14_theater_foh.wav) / [`37_cinema_foh.wav`](demo/audio/37_cinema_foh.wav) | The same track in a proscenium theatre and a large-screen cinema |
 
 ---
 
 ## Browser Extension (Chrome / Edge)
 
-`browser-extension/` is a ready-to-load extension that plays the sound of a browser tab (a video, a stream, a music player) through a venue: pick one of the 17 venues, a seat, one of 18 PA systems and headphones or speakers, and read the added delay in milliseconds. The simulation is the engine itself, compiled to WebAssembly.
+`browser-extension/` is a ready-to-load extension that plays the sound of a browser tab (a video, a stream, a music player) through a venue: pick one of the 18 venues, a seat, one of 18 PA systems and headphones or speakers, and read the added delay in milliseconds. The simulation is the engine itself, compiled to WebAssembly.
 
 ```bash
 # Get only the extension folder
@@ -320,6 +324,7 @@ Simulated at FOH with an omnidirectional mic, uncorrelated stereo and Standard q
 | `jazz-club` | ~80 seated · 9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 19.4 dB |
 | `livehouse` | ~150 · 8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.46 s | 21.3 dB |
 | `club` | ~350 · 14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.80 s | 18.5 dB |
+| `cinema` | ~500 · 26×36×13 m, large screen, raked rear | 11,596 m³ | 0.66 → 0.65 s | 1.01 s | 11.0 dB |
 | `theater` | ~1,200 · 26×36×16 m, raked rear | 14,430 m³ | 1.40 → 1.31 s | 1.96 s | 7.7 dB |
 | `hall` | ~2,000 · 30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.59 s | 14.7 dB |
 | `concert-hall` | ~1,700 · 22×46×18 m | 18,216 m³ | 2.18 → 2.01 s | 2.27 s | 9.0 dB |

@@ -47,7 +47,7 @@ pub const PACK_FORMAT: &str = "livehall-venue";
 pub const PACK_VERSION: u32 = 1;
 
 /// The packs shipped with the library (besides the venues defined in code).
-const EMBEDDED: [&str; 12] = [
+const EMBEDDED: [&str; 13] = [
     include_str!("../venues/livehouse.json"),
     include_str!("../venues/theater.json"),
     include_str!("../venues/church.json"),
@@ -60,6 +60,7 @@ const EMBEDDED: [&str; 12] = [
     include_str!("../venues/expo.json"),
     include_str!("../venues/tent.json"),
     include_str!("../venues/amphitheatre.json"),
+    include_str!("../venues/cinema.json"),
 ];
 
 /// A material defined by a pack.

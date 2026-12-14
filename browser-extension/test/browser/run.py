@@ -65,6 +65,7 @@ def offline(p, base):
     for settings, kind in [
         ({"venue": "club"}, "impulse-left"),
         ({"venue": "club"}, "impulse-right"),
+        ({"venue": "cinema", "seat": "middle"}, "impulse-left"),
         ({"venue": "hall", "seat": "back", "mode": "stereo", "matchLevel": True, "trimDb": -3}, "impulse-left"),
     ]:
         r = run(settings, kind)
@@ -123,12 +124,13 @@ def offline(p, base):
         check(panel.inner_text("#sub-value").startswith(expected + " "), f"{rig or 'default'} sub level {expected}")
     sent = panel.evaluate("""() => {
         const v = document.querySelector('#venue');
-        v.value = 'hall';
+        v.value = 'cinema';
         v.dispatchEvent(new Event('change'));
         return window.sent.at(-1);
     }""")
-    check(sent["target"] == "background" and sent["type"] == "settings" and sent["settings"]["venue"] == "hall",
+    check(sent["target"] == "background" and sent["type"] == "settings" and sent["settings"]["venue"] == "cinema",
           "the popup hands off its selection before the change event returns")
+    check(panel.inner_text("#sub-value").startswith("+9 "), "the cinema uses its own +9 dB sub level")
     browser.close()
 
 
@@ -246,19 +248,19 @@ def extension(p, base):
         return panel.evaluate(js)
 
     until("document.querySelector('#venue').options.length > 0")
-    check(panel.locator("#venue option").count() == 17, "the popup lists the 17 venues")
+    check(panel.locator("#venue option").count() == 18, "the popup lists the 18 venues")
     check(panel.locator("#rig option").count() == 19, "… and the venue's own rig plus 18 others")
     panel.select_option("#venue", "club")
     for rig, expected in [("column", "+5"), ("distributed", "+5"), ("", "+7")]:
         panel.select_option("#rig", rig)
         check(panel.inner_text("#sub-value").startswith(expected + " "), f"{rig or 'default'} sub level {expected}")
-    panel.select_option("#venue", "jazz-club")
+    panel.select_option("#venue", "cinema")
     panel.click("summary")
     panel.select_option("#quality", "draft")
     panel.click("#toggle")
     until("document.querySelector('#toggle').classList.contains('on')")
     s = wait(lambda s: s.get("venue") and not s.get("computing"))
-    check((s.get("venue") or {}).get("label") == "jazz-club @ foh", "the popup's button switches on with the chosen venue")
+    check((s.get("venue") or {}).get("label") == "cinema @ foh", "the popup switches on with the cinema screen speakers")
     until("/[0-9]/.test(document.querySelector('#delay-total').textContent)")
     check("ms" in panel.inner_text("#delay-total"), f"the popup shows the delay ({panel.inner_text('#delay-total')})")
     panel.click("#toggle")

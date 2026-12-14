@@ -33,15 +33,17 @@ Open the tab that plays the sound, click the livehall button and press **Turn on
 
 | Control | What it does |
 |---|---|
-| Venue | The 17 venues of livehall, from a jazz club to a stadium |
+| Venue | The 18 venues of livehall, from a jazz club to a stadium |
 | Seat | Front row, mixing desk (FOH), middle, back, side, stands |
 | PA system | The venue's own rig, or one of 18 others fitted to the venue |
 | Listening on | Headphones (binaural) or speakers (stereo), and four microphone set-ups |
-| Subwoofers | The level of the subs relative to the tops: −9 … +9 dB relative to the rig's tuning (+7 dB normally, +5 dB for `column` and `distributed`) |
+| Subwoofers | The level of the subs relative to the tops: −9 … +9 dB relative to the rig's tuning (+7 dB normally, +9 dB for the cinema's own rig, +5 dB for `column` and `distributed`) |
 | Volume | −24 … +12 dB after the venue |
 | Match the loudness of the original | Off: the venue at its own level, which is a few dB below the original. On: as loud as the original for a programme with a pink spectrum |
 | Compare: original sound | Plays the unprocessed sound, to compare |
 | More | Audience (full, half, empty), head turned (−90° … +90°), simulation quality, reset |
+
+For the **large-screen cinema**, choose the venue’s own rig to hear the stereo tab audio through left, centre and right screen speakers and eight subwoofers.
 
 Under **Now** the popup shows:
 
@@ -70,7 +72,7 @@ Permissions: `tabCapture` and `activeTab` (the sound of the tab you switch on), 
 
 Tested automatically (`.github/workflows/extension.yml`, whenever the engine or the extension changes):
 
-- The WebAssembly module gives the same impulse responses as the native command-line tool: three venue, seat and rig combinations, equal to better than −100 dB relative to the peak (`test/engine.test.mjs`). In the engine, the code path without threads that the module uses gives byte-identical responses to the threaded one.
+- The WebAssembly module gives the same impulse responses as the native command-line tool: four venue, seat and rig combinations, equal to better than −100 dB relative to the peak (`test/engine.test.mjs`). In the engine, the code path without threads that the module uses gives byte-identical responses to the threaded one.
 - In Chrome, the audio path rendered offline is the input convolved with the engine's responses, delayed by the limiter's 64 samples and nothing else (error below −130 dB); loud noise stays under the ceiling; "compare" passes the input unchanged (`test/browser/run.py`).
 - In Chrome with the extension loaded: a tab playing a tone is captured, its sound arrives, a venue is computed and replaced by another, an impossible request is reported while the last venue keeps playing, switching off and closing the tab put everything away, and the popup's button switches on and off.
 - When the popup closes immediately after a selection, reopening it shows the same venue that plays on the captured tab. The sub level follows the selected rig.

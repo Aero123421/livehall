@@ -29,8 +29,8 @@
 - **実践的なコンサート PA モデリング**
   - **12機種のスピーカーカタログ**（ラインアレイ、コンスタントカーブ、ポイントソース、フィル、コラム。サブウーファーは単極音源の配列として別にモデル化）と **18種類の PA リグ**（ツーリング用ラインアレイ、フロンタル 3〜9 ハング、270°ハング、カーディオイド／エンドファイア／アークディレイ・サブ列、フロントフィル、ディレイタワー、分散コラムなど）。
   - 客席断面に沿ったスプレー角の自動設計、到達時間・位相合わせ、アレイプロセッシング、FOH 基準の EQ・サブレベル自動校正を搭載。
-- **17種類の同梱会場＋JSONパック対応**
-  - `jazz-club`・`livehouse`・`club` から `concert-hall`・`church`・`warehouse`・`arena`・`dome`・`stadium`・`outdoor` まで収録。客の入り（`--occupancy 0.0〜1.0`）も連続的に変更可能。
+- **18種類の同梱会場＋JSONパック対応**
+  - `jazz-club`・`livehouse`・`club` から `cinema`・`concert-hall`・`church`・`warehouse`・`arena`・`dome`・`stadium`・`outdoor` まで収録。客の入り（`--occupancy 0.0〜1.0`）も連続的に変更可能。
 - **遅延ゼロの畳み込みによるリアルタイム処理**
   - 非一様分割畳み込み（直接型 FIR＋UPOLS）で、48 kHz・ブロック128 の音声処理は **1コアの 1〜3% 程度**（2 vCPU のクラウドVMで計測）。会場内を歩いたり顔を向けたりしてもクリックなしで IR をクロスフェード。
   - 畳み込み自体の遅延はゼロです。既定で有効な出力リミッタを使う場合だけ、先読みの 64 サンプル（48 kHz で 1.3 ms。`latency_samples()` が返す値）が遅延になります。`EngineConfig::new(fs).without_limiter()` で遅延ゼロにできます。
@@ -66,7 +66,7 @@
 
 ## インストールとクイックスタート
 
-> 新しい WAV 仕様と `--split` は **v0.6.0 以降**で使えます。インストーラーは既定で最新の公開版を取得します。macOS / Linux 用の `install.sh` は、チェックサムと起動を確認してから既存の CLI を置き換えます。
+> 映画館（`cinema`）は **v0.6.1 以降**で使えます。新しい WAV 仕様と `--split` は **v0.6.0 以降**で使えます。インストーラーは既定で最新の公開版を取得します。macOS / Linux 用の `install.sh` は、チェックサムと起動を確認してから既存の CLI を置き換えます。
 
 ### ワンコマンドで CLI をインストール（macOS / Linux / Windows）
 
@@ -82,7 +82,7 @@ curl -fsSL https://raw.githubusercontent.com/Aero123421/livehall/main/install.sh
 irm https://raw.githubusercontent.com/Aero123421/livehall/main/install.ps1 | iex
 ```
 
-*（任意オプション：`LIVEHALL_VERSION=v0.6.0`、`LIVEHALL_INSTALL_DIR=/path/to/bin`）*
+*（任意オプション：`LIVEHALL_VERSION=v0.6.1`、`LIVEHALL_INSTALL_DIR=/path/to/bin`）*
 
 ### ビルド済みバイナリ（CLI・C/C++ ライブラリ）
 
@@ -109,7 +109,7 @@ Rust ライブラリとして使う場合は `Cargo.toml` に以下を追加し�
 
 ```toml
 [dependencies]
-livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.6.0" }
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.6.1" }
 ```
 
 ### CLI の基本操作
@@ -125,13 +125,16 @@ $B demo-signal dry.wav
 # 指定した会場・席で鳴らした音を書き出す
 $B render dry.wav out.wav --preset arena --seat stands
 
+# 大型スクリーンの映画館。中央の席で、スクリーン側の3台とサブ8台を聴く
+$B render dry.wav cinema.wav --preset cinema --seat middle
+
 # 手持ちの曲を処理（--limit-top で全体ゲイン下げとリミッターの分担を指定）
 $B render song.wav out.wav --preset arena --seat front --limit-top 3
 
 # 客を入れる前の空の会場を再現（--occupancy 0.0〜1.0）
 $B render dry.wav out.wav --preset warehouse --occupancy 0
 
-# PAの低音の量を変える：既定ではサブを中高域より 7 dB 大きく調整（--sub-db 4 が v0.5.0 の量）
+# PAの低音の量を変える：クラブではサブを中高域より 7 dB 大きく調整（--sub-db 4 が v0.5.0 の量）
 $B render dry.wav out.wav --preset club --sub-db 4
 
 # ドームの最前列から最後方へ歩きながらレンダリング
@@ -189,7 +192,7 @@ $B ir reference.wav --preset club --mix 0,0,0 --geometric-bass
 
 ## デモ音声を聴く
 
-[`demo/audio/`](demo/audio/) にヘッドホン向けのレンダリング済みサンプルを同梱しています（元音源 `00_dry.wav` は本ツールで生成したテスト曲）。`sh demo/make_demo.sh` で全 36 ファイルを再生成できます。
+[`demo/audio/`](demo/audio/) にヘッドホン向けのレンダリング済みサンプルを同梱しています（元音源 `00_dry.wav` は本ツールで生成したテスト曲）。`sh demo/make_demo.sh` で全 37 本のデモを再生成できます。
 
 | ファイル | 内容 |
 |---|---|
@@ -203,12 +206,13 @@ $B ir reference.wav --preset club --mix 0,0,0 --geometric-bass
 | `19_arena_beside_stage_own_rig.wav` / `20_arena_beside_stage_arena_270_rig.wav` | アリーナのステージ横スタンド：標準リグ vs 270°ハング付きリグ |
 | `27_warehouse_foh.wav` / `32_warehouse_foh_empty.wav` | 倉庫の満員 vs 空（`--occupancy 0` で中域 T30 が 1.75 秒 → 6.06 秒に変化） |
 | `15_church_foh.wav` / `35_church_foh_distributed_rig.wav` | 教会の標準 PA vs 分散コラムアレイ（`distributed`） |
+| [`14_theater_foh.wav`](demo/audio/14_theater_foh.wav) / [`37_cinema_foh.wav`](demo/audio/37_cinema_foh.wav) | 舞台劇場と大型スクリーンの映画館で同じ曲を聴き比べる |
 
 ---
 
 ## ブラウザ拡張機能（Chrome / Edge）
 
-`browser-extension/` は、そのまま読み込める拡張機能です。ブラウザのタブの音（動画、配信、音楽プレーヤー）を会場を通して鳴らします。17会場、席、18種類のスピーカー構成、ヘッドホンかスピーカーかを選べて、加わる遅延をミリ秒で確認できます。計算しているのはエンジンそのもの（WebAssembly にビルドしたもの）です。
+`browser-extension/` は、そのまま読み込める拡張機能です。ブラウザのタブの音（動画、配信、音楽プレーヤー）を会場を通して鳴らします。18会場、席、18種類のスピーカー構成、ヘッドホンかスピーカーかを選べて、加わる遅延をミリ秒で確認できます。計算しているのはエンジンそのもの（WebAssembly にビルドしたもの）です。
 
 ```bash
 # 拡張機能のフォルダだけを取得
@@ -311,7 +315,7 @@ set_scene / set_listener  ──▶  ① 機材ステージ（会場・機材変
 
 ---
 
-## 同梱の17会場
+## 同梱の18会場
 
 FOH に無指向マイクを置き、左右無相関のステレオ信号で計算しました。`analyze --seat foh` の標準品質、客入り 0 と 1、乱数の種 1〜5 の平均です。
 
@@ -320,6 +324,7 @@ FOH に無指向マイクを置き、左右無相関のステレオ信号で計�
 | `jazz-club` | 約80席・9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 19.4 dB |
 | `livehouse` | 約150人・8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.46 s | 21.3 dB |
 | `club` | 約350人・14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.80 s | 18.5 dB |
+| `cinema` | 約500席・26×36×13 m（大型スクリーン、後方傾斜） | 11,596 m³ | 0.66 → 0.65 s | 1.01 s | 11.0 dB |
 | `theater` | 約1,200席・26×36×16 m（後方傾斜） | 14,430 m³ | 1.40 → 1.31 s | 1.96 s | 7.7 dB |
 | `hall` | 約2,000人・30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.59 s | 14.7 dB |
 | `concert-hall` | 約1,700席・22×46×18 m | 18,216 m³ | 2.18 → 2.01 s | 2.27 s | 9.0 dB |

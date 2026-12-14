@@ -235,6 +235,9 @@
   "venue_livehouse": {
     "message": "Live house (~150)"
   },
+  "venue_cinema": {
+    "message": "Large-screen cinema (~500 seats)"
+  },
   "venue_theater": {
     "message": "Theatre (~1,200)"
   },

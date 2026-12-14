@@ -66,6 +66,9 @@ r 35_church_foh_distributed_rig.wav           --preset church --rig distributed
 # the loud track once more: the whole file down until 3 dB over the ceiling, the limiter for the rest
 l 36_arena_front_loud_limit_top_3.wav         --limit-top 3
 
+# The same track and seat as in 14, in a large-screen cinema
+r 37_cinema_foh.wav                           --preset cinema
+
 for spec in hall:point-source:4000 hall:touring:4000 arena:touring-large:4000 arena:arena-270:1000 arena:frontal-5:1000 \
             church:distributed:2000 expo:arena-delays:2000; do
   p=${spec%%:*}; rest=${spec#*:}; g=${rest%%:*}; f=${rest##*:}

@@ -752,7 +752,7 @@ fn the_empty_venue_from_the_command_line() {
             .collect()
     };
     let venues = listed("presets");
-    assert_eq!(venues.len(), 17, "{venues:?}");
+    assert_eq!(venues.len(), 18, "{venues:?}");
     let rigs = listed("rigs");
     assert_eq!(rigs.len(), 18, "{rigs:?}");
     for name in venues.iter().chain(&rigs) {

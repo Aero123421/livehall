@@ -1,0 +1,10 @@
+[package]
+name = "livehall-render"
+description = "Real-time zero-latency partitioned convolution with glitch-free IR swapping and a look-ahead limiter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+realfft.workspace = true

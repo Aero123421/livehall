@@ -1,0 +1,18 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "point-source",
+  "title": "Point-source tops on poles, subs on the floor",
+  "description": "The classic small-room system: one 12 in two-way cabinet per side above head height and a pair of subwoofers on the floor. Wide and simple; the level falls quickly with distance.",
+  "rig": {
+    "mains": {
+      "cabinet": "point-12"
+    },
+    "subs": {
+      "arrangement": "stacks"
+    },
+    "tuning": {
+      "crossover_hz": 100
+    }
+  }
+}

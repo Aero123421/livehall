@@ -1,0 +1,26 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "frontal-5",
+  "title": "Frontal system of five hangs",
+  "description": "Five hangs spread over the width of the stage, as object-based systems use them. The stereo programme is panned across all five, every hang covers the whole audience and the image stays on the stage for most of the room. One cardioid line of subs flown on the centre. Side hangs extend the coverage where the venue is wider than the stage.",
+  "rig": {
+    "mains": {
+      "cabinet": "medium-line",
+      "hangs": 5,
+      "size": 0.8
+    },
+    "side": {
+      "cabinet": "medium-line"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true
+    },
+    "flown_subs": {
+      "cardioid": true,
+      "centre": true
+    }
+  }
+}

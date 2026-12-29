@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>livehall</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>livehall</h1>
+      <span id="version"></span>
+    </header>
+
+    <button id="toggle" type="button" data-i18n="turn_on"></button>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <label for="venue" data-i18n="venue"></label>
+    <select id="venue"></select>
+    <p class="hint" id="venue-hint"></p>
+
+    <label for="seat" data-i18n="seat"></label>
+    <select id="seat"></select>
+
+    <label for="rig" data-i18n="rig"></label>
+    <select id="rig"></select>
+    <p class="hint" id="rig-hint"></p>
+
+    <label for="mode" data-i18n="mode"></label>
+    <select id="mode"></select>
+
+    <div class="row">
+      <label for="sub" data-i18n="sub"></label>
+      <output id="sub-value" for="sub"></output>
+    </div>
+    <input id="sub" type="range" min="-9" max="9" step="1" />
+
+    <div class="row">
+      <label for="trim" data-i18n="volume"></label>
+      <output id="trim-value" for="trim"></output>
+    </div>
+    <input id="trim" type="range" min="-24" max="12" step="1" />
+
+    <label class="check"><input id="match" type="checkbox" /><span data-i18n="match"></span></label>
+    <label class="check"><input id="bypass" type="checkbox" /><span data-i18n="compare"></span></label>
+
+    <details>
+      <summary data-i18n="more"></summary>
+      <label for="occupancy" data-i18n="occupancy"></label>
+      <select id="occupancy">
+        <option value="1" data-i18n="occupancy_full"></option>
+        <option value="0.5" data-i18n="occupancy_half"></option>
+        <option value="0" data-i18n="occupancy_empty"></option>
+      </select>
+      <div class="row">
+        <label for="yaw" data-i18n="yaw"></label>
+        <output id="yaw-value" for="yaw"></output>
+      </div>
+      <input id="yaw" type="range" min="-90" max="90" step="15" />
+      <label for="quality" data-i18n="quality"></label>
+      <select id="quality"></select>
+      <button id="reset" type="button" class="small" data-i18n="reset"></button>
+    </details>
+
+    <section aria-labelledby="now">
+      <h2 id="now" data-i18n="readouts"></h2>
+      <dl>
+        <dt data-i18n="delay"></dt>
+        <dd>
+          <strong id="delay-total">–</strong>
+          <span class="hint" id="delay-parts"></span>
+        </dd>
+        <dt data-i18n="limiter"></dt>
+        <dd>
+          <strong id="limiter">–</strong>
+          <span class="bar"><span id="limiter-bar"></span></span>
+        </dd>
+        <dt data-i18n="peak"></dt>
+        <dd><strong id="peak">–</strong></dd>
+        <dt data-i18n="level"></dt>
+        <dd><strong id="level">–</strong></dd>
+        <dt data-i18n="tail"></dt>
+        <dd><strong id="tail">–</strong></dd>
+        <dt data-i18n="arrival"></dt>
+        <dd><strong id="arrival">–</strong> <span class="hint" data-i18n="arrival_note"></span></dd>
+      </dl>
+      <p class="hint" data-i18n="delay_note"></p>
+    </section>
+
+    <footer>
+      <span data-i18n="shortcut"></span>
+      <a href="https://github.com/Aero123421/livehall" target="_blank" rel="noreferrer">GitHub</a>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

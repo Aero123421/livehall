@@ -1,0 +1,17 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "constant-curvature",
+  "title": "Constant-curvature arrays",
+  "description": "Two to six constant-curvature cabinets per side forming one arc (15° each): the usual choice between point sources and a line array for small halls and short throws. Cardioid sub stacks.",
+  "rig": {
+    "mains": {
+      "cabinet": "curved-15"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "stacks",
+      "cardioid": true
+    }
+  }
+}

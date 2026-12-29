@@ -1,0 +1,16 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "cardioid-stacks",
+  "title": "Compact line arrays over cardioid sub stacks",
+  "description": "Compact line arrays left and right, and under each a stack of gradient-cardioid subwoofer pairs: the stage stays quiet in the bass, at the price of the interference pattern any left/right pair of sub positions has across the room.",
+  "rig": {
+    "mains": {
+      "cabinet": "compact-line"
+    },
+    "subs": {
+      "arrangement": "stacks",
+      "cardioid": true
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "touring",
+  "title": "Touring system: line arrays, front fills, cardioid sub line",
+  "description": "Medium-format line arrays left and right, front fills along the stage edge and a cardioid line of subwoofers across the stage front: the standard mid-size touring plot.",
+  "rig": {
+    "mains": {
+      "cabinet": "medium-line"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true
+    }
+  }
+}

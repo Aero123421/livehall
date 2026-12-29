@@ -1,0 +1,17 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "compact-line",
+  "title": "Compact line arrays, left and right",
+  "description": "Compact line-array elements flown left and right with front fills and cardioid sub stacks: a theatre or small-hall system.",
+  "rig": {
+    "mains": {
+      "cabinet": "compact-line"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "stacks",
+      "cardioid": true
+    }
+  }
+}

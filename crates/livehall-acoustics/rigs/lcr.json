@@ -1,0 +1,18 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "lcr",
+  "title": "Left, centre and right hangs",
+  "description": "Three compact hangs across the stage. The stereo programme is panned over them, so the centre of the image comes from the centre hang instead of being a phantom between two hangs far apart; listeners at the sides keep a centre.",
+  "rig": {
+    "mains": {
+      "cabinet": "compact-line",
+      "hangs": 3
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "arena-270",
+  "title": "Arena system covering 270°",
+  "description": "Main hangs, side hangs and a second pair of hangs for the seats beside the stage; cardioid subwoofers flown behind the main hangs with a short line on the floor for the front rows; front fills and array processing.",
+  "rig": {
+    "mains": {
+      "cabinet": "large-line",
+      "downfill": {
+        "cabinet": "large-line-wide"
+      }
+    },
+    "side": {
+      "cabinet": "medium-line"
+    },
+    "far_side": {
+      "cabinet": "medium-line",
+      "gain_db": -3
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true,
+      "arc_deg": 60
+    },
+    "flown_subs": {
+      "cardioid": true
+    },
+    "tuning": {
+      "processing": {}
+    }
+  }
+}

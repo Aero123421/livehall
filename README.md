@@ -1,0 +1,326 @@
+<div align="center">
+
+# livehall
+
+**Physics-based live-venue PA acoustic simulator and zero-latency real-time convolution engine in Rust.**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-1.77%2B-orange.svg?logo=rust)](Cargo.toml)
+[![CI](https://github.com/Aero123421/livehall/actions/workflows/ci.yml/badge.svg)](https://github.com/Aero123421/livehall/actions/workflows/ci.yml)
+
+**English** | [日本語](README.ja.md)
+
+</div>
+
+---
+
+## What is livehall?
+
+**livehall** simulates how a concert PA system sounds inside a real physical venue—from an intimate 80-seat jazz club to a 60,000-capacity stadium—and renders audio through it in real time or offline.
+
+Instead of tuning generic reverb knobs, you place line arrays, subwoofers, front fills, and delay towers inside a 3D venue with per-surface acoustic materials and audience occupancy. `livehall` computes the full acoustic impulse response on a background worker thread and streams it to a **zero-latency, allocation-free, lock-free** audio processor.
+
+### Key Highlights
+
+- **Hybrid Physical Acoustics (`f64`, `#![forbid(unsafe_code)]`)**
+  - **Direct & Early Reflections**: Exact image-source method (Allen & Berkley lattice for shoebox rooms; Borish's general convex-polyhedron algorithm for sloped stands and pitched roofs) with per-reflection material absorption and ISO 9613-1 air absorption.
+  - **Low-Frequency Wave Modes**: Analytical modal summation (Morse & Bolt) for small closed rooms below the Schroeder transition, seamlessly bridged with geometric acoustics.
+  - **Late Reverberation**: Importance-sampled diffuse-rain ray tracing with population control, synthesized as deterministic STFT noise matching the receiver's diffuse-field coherence.
+- **Realistic Concert PA Modeling**
+  - **12 cabinet models** (line-array elements, constant-curvature arcs, point-source horns, subwoofers) and **18 built-in PA rigs** (touring line arrays, frontal 3–9 hangs, 270° hangs, cardioid/endfire/arc-delayed sub arrays, front fills, delay towers, distributed columns).
+  - Automatic splay calculation along venue audience cross-sections, time/phase alignment, optional array processing, and FOH-calibrated EQ & sub levels.
+- **17 Built-in Venues + Custom JSON Packs**
+  - From `jazz-club`, `livehouse`, and `club` to `concert-hall`, `church`, `warehouse`, `arena`, `dome`, `stadium`, and `outdoor`, with adjustable `--occupancy` (`0.0` empty to `1.0` full).
+- **Zero-Latency Real-Time Engine**
+  - Non-uniform partitioned convolution (direct FIR + UPOLS) running at **1.3%–2.3% of one CPU core** (48 kHz, 128-sample blocks), with click-free IR crossfading as you walk through the venue or turn your head.
+- **Flexible I/O & Language Bindings**
+  - **Inputs**: `mono`, `stereo`, `stereo+sub` (3ch).
+  - **Outputs**: `binaural` (rigid-sphere head + structural pinna model, diffuse-field equalized), virtual stereo microphones (`ortf`, `xy`, `ab`, `blumlein`, `omni`), `mono`, and **first-order Ambisonics** (4ch).
+  - Available as a **Rust library**, **CLI tool**, and **C99 ABI** (`liblivehall_c`, with C and Python `ctypes` examples).
+
+---
+
+## Visual Overview
+
+<table>
+  <tr>
+    <td align="center"><b>Direct-Sound Coverage — Arena (4 kHz)</b></td>
+    <td align="center"><b>Direct-Sound Coverage — Dome (1 kHz, blue = delay towers)</b></td>
+  </tr>
+  <tr>
+    <td><img src="demo/maps/arena_4000Hz.png" alt="Arena 4 kHz coverage map" width="100%"/></td>
+    <td><img src="demo/maps/dome_1000Hz.png" alt="Dome 1 kHz coverage map" width="100%"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Club Low-End: Modal Wave Solution vs. Geometric Acoustics</b></td>
+    <td align="center"><b>Energy Decay Curves across Venues (500 Hz)</b></td>
+  </tr>
+  <tr>
+    <td><img src="demo/plots/club_bass.png" alt="Club modal vs geometric bass" width="100%"/></td>
+    <td><img src="demo/plots/decay_500Hz.png" alt="Venue decay curves at 500 Hz" width="100%"/></td>
+  </tr>
+</table>
+
+---
+
+## Installation & Quick Start
+
+### Pre-built Binaries (CLI & C/C++ Library)
+
+Download pre-built archives from the [GitHub Releases](https://github.com/Aero123421/livehall/releases) page (no Rust toolchain required):
+
+- **CLI (`livehall`)**: macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), Windows (x86_64)
+- **C / C++ Library (`liblivehall_c`)**: shared & static libraries + `include/livehall.h` for macOS, Linux, and Windows
+
+### From Source (Rust 1.77+)
+
+```bash
+# Install CLI directly with Cargo
+cargo install --git https://github.com/Aero123421/livehall livehall-cli
+
+# Or clone and build locally
+git clone https://github.com/Aero123421/livehall.git
+cd livehall
+cargo build --release
+```
+
+Or add as a Rust library dependency in `Cargo.toml`:
+
+```toml
+[dependencies]
+livehall = { git = "https://github.com/Aero123421/livehall", tag = "v0.5.0" }
+```
+
+### CLI Quick Start
+
+Run the CLI (`livehall` or `./target/release/livehall`):
+
+```bash
+B=./target/release/livehall
+
+# Generate a synthetic test track (--loud for commercial-loudness levels)
+$B demo-signal dry.wav
+
+# Render audio inside a venue at a specific seat
+$B render dry.wav out.wav --preset arena --seat stands
+
+# Render your own track; use --limit-top to split headroom between gain & limiter
+$B render song.wav out.wav --preset arena --seat front --limit-top 3
+
+# Compare an empty venue vs. a full crowd (--occupancy 0.0 to 1.0)
+$B render dry.wav out.wav --preset warehouse --occupancy 0
+
+# Walk smoothly from the front row to the back of a dome
+$B walk dry.wav walk.wav --preset dome --from front --to back
+
+# Measure ISO 3382 room acoustic metrics (T20, T30, EDT, C80, D50, Ts)
+$B analyze --preset hall
+
+# Plot a direct-sound coverage map (SVG)
+$B map --preset dome --band 4000 --out map.svg
+
+# Export a 4-channel 2x2 impulse response
+$B ir ir.wav --preset club
+
+# Run the built-in physics & DSP verification suite and benchmark
+$B validate
+$B bench --preset arena
+```
+
+Explore built-in venues, materials, PA rigs, and custom JSON packs:
+
+```bash
+$B presets ; $B materials
+$B rigs ; $B cabinets
+$B render dry.wav out.wav --preset arena --rig arena-270
+$B render mono.wav amb.wav --preset church --in mono --out ambisonics
+$B scene --preset arena > my_scene.json
+```
+
+Run `livehall help` for the complete list of flags (`--pos`, `--yaw`, `--mode`, `--quality`, `--mix`, `--sub-db`, `--temp`, `--humidity`, `--processing`, `--no-towers`, etc.).
+
+---
+
+## Listen to the Demos
+
+Pre-rendered headphone demos are included in [`demo/audio/`](demo/audio/) (generated from the synthetic test track `00_dry.wav`). You can regenerate all 36 files at any time with `sh demo/make_demo.sh`.
+
+| File | Description |
+|---|---|
+| `01_club_foh.wav` / `02_club_foh_geometric_bass.wav` | Club FOH: modal wave bass (< 70 Hz) vs. geometric-only bass |
+| `03_hall_foh.wav` / `04_arena_foh.wav` / `06_dome_foh.wav` / `09_outdoor_foh.wav` | FOH perspective across major venue types |
+| `07_dome_rear_floor_with_delay_towers.wav` / `08_…without_delay_towers.wav` | Dome rear floor (`x=18 m, y=128 m`) with vs. without delay towers (+2–5 dB level, +0.6–2.3 dB C80) |
+| `10_arena_walk_front_to_back.wav` | Real-time walk from the front row to the back of the arena |
+| `11_hall_foh_speakers_ortf.wav` | Hall FOH captured with a virtual ORTF stereo microphone pair (for speaker playback) |
+| `12_club_front_head_turned_left.wav` | Club front row with listener head turned 60° left |
+| `17_hall_back_point_source_rig.wav` / `18_hall_back_touring_rig.wav` | Hall back row: point-source PA vs. touring line array |
+| `19_arena_beside_stage_own_rig.wav` / `20_arena_beside_stage_arena_270_rig.wav` | Arena side stands: standard rig vs. 270° out-fill hangs |
+| `27_warehouse_foh.wav` / `32_warehouse_foh_empty.wav` | Full warehouse vs. empty (`--occupancy 0`; mid-band T30 jumps from 1.75 s to 6.06 s) |
+| `15_church_foh.wav` / `35_church_foh_distributed_rig.wav` | Church standard PA vs. distributed column array |
+
+---
+
+## Library Usage
+
+### Rust
+
+```rust
+use livehall::{create, presets, EngineConfig, Vec3};
+
+let scene = presets::preset("arena").unwrap();
+let (controller, mut processor) = create(scene, EngineConfig::new(48_000.0))?;
+
+// Audio thread: arbitrary block sizes, zero allocations, zero locks
+processor.process(&in_l, &in_r, &mut out_l, &mut out_r);
+
+// Any control thread: walk, turn, or modify the venue (recomputed & crossfaded asynchronously)
+controller.set_listener(Vec3::new(3.0, 70.0, 1.6), 30.0)?;
+controller.update(|s| s.mix.late_db = -3.0)?;
+controller.update(|s| s.venue.occupancy = 0.0)?;
+controller.set_master_gain_db(-3.0); // Applied immediately (real-time safe)
+```
+
+For multi-channel layouts, plugin parameters, and state serialization:
+
+```rust
+use livehall::{create, EngineConfig, InputLayout, OutputLayout, ParamId, VenueLibrary};
+
+let scene = VenueLibrary::builtin().scene("church").unwrap();
+let cfg = EngineConfig::new(48_000.0)
+    .with_layout(InputLayout::StereoSub, OutputLayout::Ambisonics);
+let (controller, mut processor) = create(scene, cfg)?;
+
+processor.process_multi(&[&l, &r, &sub], &mut [&mut w, &mut y, &mut z, &mut x]);
+
+controller.set_param(ParamId::ListenerY, 0.8)?;
+controller.set_param(ParamId::Bypass, 1.0)?;
+let state = controller.state_json();
+let (latency, tail) = (controller.latency_samples(), controller.tail_samples());
+```
+
+For offline rendering, use `livehall::render_offline(&scene, fs, &l, &r, true)`. See [`docs/PLUGIN.md`](docs/PLUGIN.md) and `cargo run --release --example plugin_skeleton` for DAW/plugin integration guidance.
+
+### C / C++ (and Python)
+
+Build the C ABI library with `cargo build --release -p livehall-ffi` (produces `liblivehall_c.{so,dylib,a}` with [`crates/livehall-ffi/include/livehall.h`](crates/livehall-ffi/include/livehall.h)):
+
+```c
+#include "livehall.h"
+
+lh_engine *e = lh_create(48000.0, "dome", err, sizeof err);
+lh_process(e, in_l, in_r, out_l, out_r, frames); /* audio thread */
+lh_set_seat(e, "stands");                        /* control thread */
+lh_destroy(e);
+```
+
+Working examples are provided in [`examples/c/`](examples/c/) (`walk.c`, `multichannel.c`, `rigs.c`) and [`examples/python/livehall_ctypes.py`](examples/python/livehall_ctypes.py).
+
+---
+
+## Architecture
+
+```text
+Control Thread (Controller)      Physics Worker Thread                      Audio Thread (Processor)
+───────────────────────────      ───────────────────────────────────        ──────────────────────────────
+set_scene / set_listener  ──▶  1. Rig & Venue Stage (on venue/rig change)   process() / lh_process()
+(validates immediately)           • Array splay along audience profile      • Zero-latency non-uniform
+                                  • In-venue EQ, sub phase & level cal        partitioned convolution
+                                  • Delay-tower timing & levels             • Warmup + click-free IR
+                                  • Power balloons, room modes                crossfade
+                               2. Geometry Stage (on listener move)         • Lookahead limiter
+                                  • Per-element image-source method         • Zero allocations, zero locks
+                                  • Population-controlled ray tracing
+                                  • Low-end modal transfer function
+                               3. Synthesis Stage (on head yaw / mix)
+                                  • Band-limited fractional-delay early IR
+                                  • STFT diffuse-coherence late reverb
+                               ──▶ Lock-free mailbox hands off new IR ──▶
+```
+
+### Workspace Crates
+
+| Crate | Purpose |
+|---|---|
+| `livehall-acoustics` | Physical acoustic models, PA rig designer, and IR synthesis (`f64`, no `unsafe`) |
+| `livehall-render` | Zero-latency partitioned convolution (up to 4×4), IR crossfader, multi-channel lookahead limiter, lock-free mailbox (`f32`) |
+| `livehall` | High-level real-time engine (`Controller` + `Processor`), parameter system, and JSON state persistence |
+| `livehall-ffi` | C99 ABI (`include/livehall.h`) for C, C++, Python, and other host languages |
+| `livehall-cli` | `livehall` command-line interface |
+
+---
+
+## Built-in Venues
+
+Acoustic measurements at FOH (omnidirectional mic, simulated average over 5 seeds):
+
+| Venue | Capacity / Geometry | Volume | T30 (500 Hz–1 kHz) Empty → Full | T30 (125 Hz, Full) | C80 (1 kHz, Full) |
+|---|---|---:|---:|---:|---:|
+| `jazz-club` | ~80 seated · 9×15×3.2 m | 432 m³ | 0.39 → 0.36 s | 0.61 s | 18.6 dB |
+| `livehouse` | ~150 · 8×14×3.6 m | 403 m³ | 0.46 → 0.36 s | 0.45 s | 20.7 dB |
+| `club` | ~350 · 14×22×6 m | 1,848 m³ | 0.74 → 0.57 s | 0.77 s | 17.9 dB |
+| `theater` | ~1,200 · 26×36×16 m, raked rear | 14,430 m³ | 1.40 → 1.31 s | 1.93 s | 7.2 dB |
+| `hall` | ~2,000 · 30×42×13 m | 16,380 m³ | 1.42 → 1.10 s | 1.53 s | 14.1 dB |
+| `concert-hall` | ~1,700 · 22×46×18 m | 18,216 m³ | 2.19 → 2.02 s | 2.17 s | 8.5 dB |
+| `church` | ~400 · 16×44×18 m, timber gable roof | 10,560 m³ | 6.87 → 2.86 s | 3.84 s | −0.9 dB |
+| `gym` | ~1,000 · 30×42×12 m | 15,120 m³ | 1.78 → 1.33 s | 2.26 s | 10.1 dB |
+| `warehouse` | ~2,000 · 24×60×9 m | 12,960 m³ | 6.06 → 1.75 s | 2.41 s | 9.6 dB |
+| `tent` | ~8,000 · 50×80 m, 14 m ridge | 42,000 m³ | 2.00 → 1.72 s | 1.77 s | 10.2 dB |
+| `octagon` | ~12,000 · 80 m span, 3 stands + pyramid roof | 110,098 m³ | 2.05 → 1.41 s | 2.49 s | 10.6 dB |
+| `arena` | ~15,000 · 70×100×28 m, 3 stands + 2-plane roof | 159,250 m³ | 2.34 → 1.64 s | 2.77 s | 14.0 dB |
+| `expo` | ~12,000 · 70×130×18 m | 163,800 m³ | 3.99 → 2.89 s | 4.23 s | 4.5 dB |
+| `dome` | ~45,000 · 180×180×40 m, 3 stands + 4-plane roof | 910,800 m³ | 3.84 → 3.69 s | 4.33 s | 8.4 dB |
+| `amphitheatre` | ~3,000 · timber shell + raked lawn | Open | 0.94 → 0.88 s* | 0.88 s | 15.2 dB |
+| `stadium` | ~60,000 · 150×200 m, 3 stands | Open | 2.45 → 2.57 s* | 2.21 s | 14.3 dB |
+| `outdoor` | Roofed stage + open lawn | Open | 0.82 → 0.82 s* | 1.09 s | 21.7 dB |
+
+*\*For open-air venues, T30 reflects weak distant-surface decay rather than diffuse reverberation (1 kHz EDT: 0.04 s outdoor, 0.06 s amphitheatre, 0.13 s stadium).*
+
+---
+
+## Performance & Verification
+
+Measured on a 2-vCPU cloud VM at **48 kHz, 128-sample blocks** (2.667 ms budget per block):
+
+| Venue | IR Length | New Venue (incl. FOH cal) | Listener Move | Head Turn | Audio CPU (1 core) | Block Time (p50 / p99 / p99.9) |
+|---|---:|---:|---:|---:|---:|---:|
+| `club` | 1.1 s | 1.22 s | 0.16 s | 0.07 s | 1.28% | 0.022 / 0.157 / 0.240 ms |
+| `hall` | 2.1 s | 0.79 s | 0.18 s | 0.08 s | 1.55% | 0.024 / 0.176 / 0.274 ms |
+| `arena` | 3.6 s | 1.09 s | 0.24 s | 0.12 s | 1.74% | 0.025 / 0.170 / 0.248 ms |
+| `dome` | 6.8 s | 1.44 s | 0.32 s | 0.16 s | 2.29% | 0.064 / 0.186 / 0.264 ms |
+| `outdoor` | 1.6 s | 0.99 s | 0.14 s | 0.10 s | 1.57% | 0.030 / 0.188 / 0.249 ms |
+
+Physics recomputation runs asynchronously on a worker thread and never stalls audio callbacks.
+
+`livehall validate` runs **46 analytical & physical checks** (ISO 9613-2 air absorption, line-array −3.10 dB/doubling cylindrical decay, cardioid & endfire sub rejection, modal vs. image-source agreement, diffuse-field binaural EQ, partitioned vs. direct convolution, lookahead limiter accuracy), complemented by **210 workspace tests** (`cargo test --workspace`) including zero-allocation audio-thread assertions.
+
+---
+
+## Limitations
+
+- **Convex polyhedra only**: Under-balcony shadows, pillars, and concave curved domes are not modeled (every seat has line-of-sight to every source).
+- **Parametric directivity**: Speaker models are analytical class representatives rather than manufacturer GLL/CLF measurements; array processing adjusts per-circuit level and EQ rather than per-box FIR beam steering.
+- **No DAW plugin binary**: `livehall` provides the real-time engine API, C ABI, and a plugin skeleton—not a compiled VST3/AU/CLAP binary.
+- **Diffuse late reverb**: Early reflections are fully directional, while late reverberation is synthesized as a diffuse field (no directional flutter echoes). Stage monitors, audience noise, and speaker nonlinearity/distortion are not modeled.
+- **Modal bass scope**: Analytical modal summation applies to closed shoebox rooms (e.g., `club`, `livehouse`, `jazz-club`); venues with sloped stands use geometric acoustics.
+- **Memory & offline rendering**: Real-time instances use ~55–240 MB at 48 kHz depending on `max_ir_seconds`; `livehall render` loads the full input audio into memory.
+
+---
+
+## Documentation
+
+Detailed technical documentation (currently in Japanese):
+
+- [`docs/PHYSICS.md`](docs/PHYSICS.md) — Acoustic equations, image-source/ray-tracing/modal models, and DSP details
+- [`docs/VENUES.md`](docs/VENUES.md) — Venue catalog, surface materials, and custom venue pack specification
+- [`docs/RIGS.md`](docs/RIGS.md) — PA rig presets, cabinet catalog, and custom rig pack specification
+- [`docs/PLUGIN.md`](docs/PLUGIN.md) — Integrating `livehall` into a DAW audio plugin
+- [`docs/MUSIC.md`](docs/MUSIC.md) — Loudness, limiter design, and commercial-music measurement methodology
+- [`CHANGELOG.md`](CHANGELOG.md) — Version history and release notes
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
+
+Dependencies: `rustfft` / `realfft` (MIT/Apache-2.0), `hound` (Apache-2.0), `serde` / `serde_json` (MIT/Apache-2.0).

@@ -1,0 +1,26 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "distributed",
+  "title": "Columns with delay columns down the room",
+  "description": "Column arrays at the stage and further pairs of columns every fifteen metres down the room, each delayed to the ones in front of it. Every listener is close to a loudspeaker, so little level has to be thrown into the room: the way to keep speech and vocals clear in a reverberant hall, church or sports hall.",
+  "rig": {
+    "mains": {
+      "cabinet": "column"
+    },
+    "delays": {
+      "cabinet": "column",
+      "cabinets": 16,
+      "max_throw": 15,
+      "gain_db": 0
+    },
+    "subs": {
+      "arrangement": "stacks",
+      "positions": 1
+    },
+    "tuning": {
+      "crossover_hz": 150,
+      "sub_level_db": 2
+    }
+  }
+}

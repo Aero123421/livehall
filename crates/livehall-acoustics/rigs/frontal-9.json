@@ -1,0 +1,20 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "frontal-9",
+  "title": "Frontal system of nine compact hangs",
+  "description": "Nine compact hangs across the full width of the stage, each programme channel spread over all of them, with a cardioid sub line: a wide stage image for wide audiences, as in immersive touring systems (here fed by a stereo mix).",
+  "rig": {
+    "mains": {
+      "cabinet": "compact-line",
+      "hangs": 9,
+      "size": 0.6
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "broadside",
+      "cardioid": true,
+      "arc_deg": 60
+    }
+  }
+}

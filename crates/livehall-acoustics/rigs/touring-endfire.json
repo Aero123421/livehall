@@ -1,0 +1,17 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "touring-endfire",
+  "title": "Touring system with end-fire subs",
+  "description": "As the touring system, but with end-fire subwoofer rows left and right: three units one behind the other, a quarter wavelength apart, each delayed so that they add towards the audience and cancel towards the stage.",
+  "rig": {
+    "mains": {
+      "cabinet": "medium-line"
+    },
+    "front_fills": {},
+    "subs": {
+      "arrangement": "end_fire",
+      "rows": 3
+    }
+  }
+}

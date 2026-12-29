@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            archive: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            archive: tar.gz
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build CLI and C/C++ FFI library
+        run: cargo build --release --target ${{ matrix.target }} -p livehall-cli -p livehall-ffi
+
+      - name: Package (Unix)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME}"
+          TARGET="${{ matrix.target }}"
+          OUT_DIR="target/${TARGET}/release"
+          mkdir -p dist
+
+          # 1. CLI archive
+          CLI_DIR="livehall-${VERSION}-${TARGET}"
+          mkdir -p "${CLI_DIR}"
+          cp "${OUT_DIR}/livehall" "${CLI_DIR}/"
+          cp LICENSE README.md "${CLI_DIR}/"
+          tar -czf "dist/${CLI_DIR}.tar.gz" "${CLI_DIR}"
+
+          # 2. C/C++ library (SDK) archive
+          LIB_DIR="liblivehall_c-${VERSION}-${TARGET}"
+          mkdir -p "${LIB_DIR}/include" "${LIB_DIR}/lib"
+          cp crates/livehall-ffi/include/livehall.h "${LIB_DIR}/include/"
+          for f in liblivehall_c.dylib liblivehall_c.so liblivehall_c.a; do
+            if [ -f "${OUT_DIR}/${f}" ]; then
+              cp "${OUT_DIR}/${f}" "${LIB_DIR}/lib/"
+            fi
+          done
+          cp LICENSE README.md "${LIB_DIR}/"
+          tar -czf "dist/${LIB_DIR}.tar.gz" "${LIB_DIR}"
+
+          ls -lh dist/
+
+      - name: Package (Windows)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Version = $env:GITHUB_REF_NAME
+          $Target = "${{ matrix.target }}"
+          $OutDir = "target/$Target/release"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+
+          # 1. CLI archive
+          $CliDir = "livehall-$Version-$Target"
+          New-Item -ItemType Directory -Force -Path $CliDir | Out-Null
+          Copy-Item "$OutDir/livehall.exe" "$CliDir/"
+          Copy-Item LICENSE, README.md "$CliDir/"
+          Compress-Archive -Path $CliDir -DestinationPath "dist/$CliDir.zip"
+
+          # 2. C/C++ library (SDK) archive
+          $LibDir = "liblivehall_c-$Version-$Target"
+          New-Item -ItemType Directory -Force -Path "$LibDir/include", "$LibDir/lib", "$LibDir/bin" | Out-Null
+          Copy-Item "crates/livehall-ffi/include/livehall.h" "$LibDir/include/"
+          if (Test-Path "$OutDir/livehall_c.dll") { Copy-Item "$OutDir/livehall_c.dll" "$LibDir/bin/" }
+          if (Test-Path "$OutDir/livehall_c.dll.lib") { Copy-Item "$OutDir/livehall_c.dll.lib" "$LibDir/lib/" }
+          if (Test-Path "$OutDir/livehall_c.lib") { Copy-Item "$OutDir/livehall_c.lib" "$LibDir/lib/" }
+          Copy-Item LICENSE, README.md "$LibDir/"
+          Compress-Archive -Path $LibDir -DestinationPath "dist/$LibDir.zip"
+
+          Get-ChildItem dist/
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat <<EOF > release_notes.md
+          ## Downloads
+
+          ### CLI (\`livehall\`)
+          Pre-built command-line binaries for macOS (Apple Silicon / Intel), Linux (x86_64 / ARM64), and Windows (x86_64):
+          - \`livehall-${TAG}-<target>.tar.gz\` / \`.zip\`
+
+          ### C / C++ Library (\`liblivehall_c\`)
+          Pre-built shared & static libraries with \`include/livehall.h\`:
+          - \`liblivehall_c-${TAG}-<target>.tar.gz\` / \`.zip\`
+
+          ### Rust Library & CLI from Source
+          \`\`\`toml
+          [dependencies]
+          livehall = { git = "https://github.com/Aero123421/livehall", tag = "${TAG}" }
+          \`\`\`
+          \`\`\`bash
+          cargo install --git https://github.com/Aero123421/livehall --tag ${TAG} livehall-cli
+          \`\`\`
+
+          See [\`CHANGELOG.md\`](https://github.com/Aero123421/livehall/blob/${TAG}/CHANGELOG.md) for detailed release notes.
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" dist/* --clobber
+          else
+            gh release create "${TAG}" dist/* \
+              --title "livehall ${TAG}" \
+              --notes-file release_notes.md
+          fi

@@ -1,0 +1,13 @@
+[package]
+name = "livehall"
+description = "Live-venue PA auralisation engine: physics on a background thread, zero-latency convolution on the audio thread"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+livehall-acoustics.workspace = true
+livehall-render.workspace = true
+serde.workspace = true
+serde_json.workspace = true

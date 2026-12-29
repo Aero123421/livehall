@@ -1,0 +1,226 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "gym",
+  "title": "Gymnasium with a temporary stage, ~1,000 standing (30 x 42 x 12 m)",
+  "description": "A sports hall as towns and schools have them: sprung wooden floor, sheet-metal roof and upper walls, wood linings and perforated panels lower down, absorber panels hanging under part of the roof. Built for ball games, not for music: reverberant, and more so in the bass. Material values are table values, not measurements of a room.",
+  "venue": {
+    "name": "Gymnasium",
+    "width": 30.0,
+    "depth": 42.0,
+    "height": 12.0,
+    "stage_depth": 6.0,
+    "audience": {
+      "y": [
+        8.0,
+        38.0
+      ],
+      "half_width": 12.0,
+      "ear_height": 1.6
+    },
+    "foh": [
+      0.0,
+      28.0,
+      1.6
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "wood_floor",
+        "regions": [
+          {
+            "u": [
+              -10.0,
+              10.0
+            ],
+            "v": [
+              0.0,
+              6.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -12.5,
+              12.5
+            ],
+            "v": [
+              7.5,
+              38.5
+            ],
+            "material": "crowd_standing"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              -15.0,
+              15.0
+            ],
+            "v": [
+              6.0,
+              36.0
+            ],
+            "material": "baffles"
+          }
+        ]
+      },
+      "stage_wall": {
+        "material": "plywood",
+        "regions": [
+          {
+            "u": [
+              -11.0,
+              11.0
+            ],
+            "v": [
+              0.0,
+              7.0
+            ],
+            "material": "curtain_folded"
+          }
+        ]
+      },
+      "rear_wall": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              -15.0,
+              15.0
+            ],
+            "v": [
+              0.0,
+              3.0
+            ],
+            "material": "wood_lining"
+          }
+        ]
+      },
+      "house_left": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              42.0
+            ],
+            "v": [
+              0.0,
+              3.0
+            ],
+            "material": "wood_lining"
+          },
+          {
+            "u": [
+              0.0,
+              42.0
+            ],
+            "v": [
+              3.0,
+              7.0
+            ],
+            "material": "perforated_panel"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "metal_panel",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              42.0
+            ],
+            "v": [
+              0.0,
+              3.0
+            ],
+            "material": "wood_lining"
+          },
+          {
+            "u": [
+              0.0,
+              42.0
+            ],
+            "v": [
+              3.0,
+              7.0
+            ],
+            "material": "perforated_panel"
+          }
+        ]
+      }
+    },
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "cabinets": 14,
+      "cabinet": {
+        "name": "compact-line",
+        "kind": "line",
+        "height": 0.24,
+        "fill": 0.85,
+        "coverage_deg": 110.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 900.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 70.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 12.0
+      },
+      "x": 9.935,
+      "y": 5.52,
+      "trim_height": 8.85,
+      "toe_in_deg": 7.0,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "front_fills": {
+      "count": 5,
+      "cabinet": {
+        "name": "fill-8",
+        "kind": "point",
+        "height": 0.28,
+        "fill": 1.0,
+        "coverage_deg": 100.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 100.0,
+        "cd_freq": 1500.0,
+        "lf_cardioid": 0.1,
+        "lf_corner_hz": 80.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 20.0
+      },
+      "y": 6.2,
+      "span": 14.9,
+      "height": 1.3,
+      "tilt_deg": 0.0,
+      "gain_db": 0.0
+    },
+    "subs": {
+      "layout": "cardioid_stacks",
+      "x": 8.4,
+      "y": 6.6,
+      "per_side": 3,
+      "spacing": 0.75,
+      "depth": 0.7
+    },
+    "tuning": {
+      "crossover_hz": 90.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0
+    }
+  }
+}

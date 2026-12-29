@@ -1,0 +1,224 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "amphitheatre",
+  "title": "Open-air amphitheatre with a stage shell, ~3,000 seats",
+  "description": "A park amphitheatre: a stage under a wooden shell, benches on a flat floor and on a concrete rake behind it, low walls at the sides and the open sky above. No reverberation to speak of, but the shell and the rake send clear reflections back. Material values are table values, not measurements of a room.",
+  "venue": {
+    "name": "Amphitheatre",
+    "width": 64.0,
+    "depth": 76.0,
+    "height": 30.0,
+    "stage_depth": 10.0,
+    "audience": {
+      "y": [
+        13.0,
+        40.0
+      ],
+      "half_width": 20.0,
+      "ear_height": 1.2
+    },
+    "foh": [
+      0.0,
+      34.0,
+      1.2
+    ],
+    "surfaces": {
+      "floor": {
+        "material": "asphalt",
+        "regions": [
+          {
+            "u": [
+              -14.0,
+              14.0
+            ],
+            "v": [
+              0.0,
+              10.0
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -21.0,
+              21.0
+            ],
+            "v": [
+              12.0,
+              41.0
+            ],
+            "material": "audience_hard_seats"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "open",
+        "regions": [
+          {
+            "u": [
+              -16.0,
+              16.0
+            ],
+            "v": [
+              0.0,
+              11.0
+            ],
+            "material": "plywood"
+          }
+        ]
+      },
+      "stage_wall": {
+        "material": "open",
+        "regions": [
+          {
+            "u": [
+              -16.0,
+              16.0
+            ],
+            "v": [
+              0.0,
+              10.0
+            ],
+            "material": "plywood"
+          }
+        ]
+      },
+      "rear_wall": {
+        "material": "open",
+        "regions": [
+          {
+            "u": [
+              -32.0,
+              32.0
+            ],
+            "v": [
+              0.0,
+              13.0
+            ],
+            "material": "concrete_rough"
+          }
+        ]
+      },
+      "house_left": {
+        "material": "open",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              76.0
+            ],
+            "v": [
+              0.0,
+              4.0
+            ],
+            "material": "concrete_rough"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "open",
+        "regions": [
+          {
+            "u": [
+              0.0,
+              76.0
+            ],
+            "v": [
+              0.0,
+              4.0
+            ],
+            "material": "concrete_rough"
+          }
+        ]
+      }
+    },
+    "cuts": [
+      {
+        "name": "rear stand",
+        "point": [
+          0.0,
+          41.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          -11.0,
+          35.0
+        ],
+        "material": "audience_hard_seats"
+      }
+    ],
+    "diffusion": 0.5
+  },
+  "rig": {
+    "main": {
+      "cabinets": 14,
+      "cabinet": {
+        "name": "medium-line",
+        "kind": "line",
+        "height": 0.34,
+        "fill": 0.88,
+        "coverage_deg": 110.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 0.0,
+        "cd_freq": 700.0,
+        "lf_cardioid": 0.25,
+        "lf_corner_hz": 55.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 10.0
+      },
+      "x": 12.004999999999999,
+      "y": 9.2,
+      "trim_height": 14.0,
+      "toe_in_deg": 5.5,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "front_fills": {
+      "count": 6,
+      "cabinet": {
+        "name": "fill-8",
+        "kind": "point",
+        "height": 0.28,
+        "fill": 1.0,
+        "coverage_deg": 100.0,
+        "asymmetry_deg": 0.0,
+        "vertical_deg": 100.0,
+        "cd_freq": 1500.0,
+        "lf_cardioid": 0.1,
+        "lf_corner_hz": 80.0,
+        "hf_corner_hz": 19000.0,
+        "max_splay_deg": 20.0
+      },
+      "y": 10.2,
+      "span": 18.0,
+      "height": 1.3,
+      "tilt_deg": 0.0,
+      "gain_db": 0.0
+    },
+    "subs": {
+      "layout": "cardioid_broadside",
+      "y": 10.6,
+      "count": 10,
+      "span": 17.0,
+      "depth": 0.7
+    },
+    "tuning": {
+      "crossover_hz": 90.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 30.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0,
+      "hf_knee_hz": 2000.0,
+      "hf_slope_db_oct": 1.0
+    }
+  },
+  "atmosphere": {
+    "temperature_c": 26.0,
+    "humidity_pct": 60.0,
+    "pressure_kpa": 101.325
+  }
+}

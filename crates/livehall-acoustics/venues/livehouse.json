@@ -1,0 +1,194 @@
+{
+  "format": "livehall-venue",
+  "version": 1,
+  "id": "livehouse",
+  "title": "Live house, ~150 standing (8 x 14 x 3.6 m)",
+  "description": "A small basement live house with a low ceiling: short reverberation, room modes below 150 Hz, the PA a few metres from every listener. Lined and treated the way rooms for amplified music are (docs/VENUES.md): plasterboard linings, a metal panel ceiling with a cavity over the audience, mineral wool in front of a cavity on the rear wall. Material values are table values, not measurements of a room.",
+  "materials": {
+    "stage_curtain_light": {
+      "absorption": [
+        0.05,
+        0.12,
+        0.35,
+        0.45,
+        0.4,
+        0.45,
+        0.5,
+        0.5
+      ],
+      "scattering": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "description": "Thin black stage curtain, 10 cm in front of the wall"
+    },
+    "vinyl_on_concrete": {
+      "absorption": [
+        0.02,
+        0.02,
+        0.03,
+        0.03,
+        0.03,
+        0.03,
+        0.02,
+        0.02
+      ],
+      "scattering": [
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05,
+        0.05
+      ],
+      "description": "Vinyl flooring on a concrete slab"
+    }
+  },
+  "venue": {
+    "name": "Live house",
+    "width": 8.0,
+    "depth": 14.0,
+    "height": 3.6,
+    "stage_depth": 3.5,
+    "audience": {
+      "y": [
+        4.5,
+        13.0
+      ],
+      "half_width": 3.4,
+      "ear_height": 1.6
+    },
+    "foh": [
+      0.0,
+      11.5,
+      1.6
+    ],
+    "diffusion": 0.5,
+    "surfaces": {
+      "floor": {
+        "material": "vinyl_on_concrete",
+        "regions": [
+          {
+            "u": [
+              -4.0,
+              4.0
+            ],
+            "v": [
+              0.0,
+              3.5
+            ],
+            "material": "wood_stage"
+          },
+          {
+            "u": [
+              -4.0,
+              4.0
+            ],
+            "v": [
+              4.0,
+              14.0
+            ],
+            "material": "crowd_standing"
+          }
+        ]
+      },
+      "ceiling": {
+        "material": "plasterboard",
+        "regions": [
+          {
+            "u": [
+              -4.0,
+              4.0
+            ],
+            "v": [
+              3.5,
+              14.0
+            ],
+            "material": "metal_panel_ceiling"
+          }
+        ]
+      },
+      "stage_wall": {
+        "material": "stage_curtain_light"
+      },
+      "rear_wall": {
+        "material": "absorber_deep"
+      },
+      "house_left": {
+        "material": "plasterboard",
+        "regions": [
+          {
+            "u": [
+              4.0,
+              14.0
+            ],
+            "v": [
+              1.0,
+              2.8
+            ],
+            "material": "acoustic_panel"
+          }
+        ]
+      },
+      "house_right": {
+        "material": "plasterboard",
+        "regions": [
+          {
+            "u": [
+              4.0,
+              14.0
+            ],
+            "v": [
+              1.0,
+              2.8
+            ],
+            "material": "acoustic_panel"
+          }
+        ]
+      }
+    }
+  },
+  "rig": {
+    "main": {
+      "cabinets": 3,
+      "cabinet": {
+        "height": 0.25,
+        "fill": 0.85,
+        "coverage_deg": 110.0,
+        "cd_freq": 1200.0,
+        "hf_corner_hz": 18000.0
+      },
+      "x": 2.9,
+      "y": 3.1,
+      "trim_height": 3.2,
+      "toe_in_deg": 10.0,
+      "splay": {
+        "mode": "auto",
+        "step_deg": 0.5,
+        "max_deg": 10.0
+      }
+    },
+    "subs": {
+      "layout": "stacks",
+      "x": 2.4,
+      "y": 3.9,
+      "per_side": 1,
+      "spacing": 0.7
+    },
+    "tuning": {
+      "crossover_hz": 110.0,
+      "sub_level_db": 4.0,
+      "sub_low_cut_hz": 35.0,
+      "align_at_foh": true,
+      "sub_delay_offset_ms": 0.0
+    }
+  }
+}

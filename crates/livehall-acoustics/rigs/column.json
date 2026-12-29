@@ -1,0 +1,20 @@
+{
+  "format": "livehall-rig",
+  "version": 1,
+  "id": "column",
+  "title": "Column arrays on subs",
+  "description": "Straight columns of small drivers, as used by portable column systems: a narrow vertical beam that carries speech and acoustic music to the back without lighting up the ceiling, 130° wide. The columns cross over to the subs at 150 Hz.",
+  "rig": {
+    "mains": {
+      "cabinet": "column"
+    },
+    "subs": {
+      "arrangement": "stacks",
+      "positions": 1
+    },
+    "tuning": {
+      "crossover_hz": 150,
+      "sub_level_db": 2
+    }
+  }
+}
